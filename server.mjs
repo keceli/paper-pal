@@ -43,7 +43,6 @@ import {
   auxGroups,
   collectMacros,
   commandArgument,
-  defineTextCommands,
   katexMacros,
   latexToDisplay,
   mathWithExplicitOptionals,
@@ -470,58 +469,6 @@ async function pushUndoAction(action) {
   await writeUndoStack(actions);
   emit("undo", await undoStatus());
 }
-defineTextCommands("textrm textsf textnormal textup textmd textlf mbox hbox fbox text mathrm mathbf mathit mathcal mathsf mathtt mathbb boldsymbol operatorname centerline leftline rightline uppercase lowercase MakeUppercase MakeLowercase IEEEauthorblockN chapter part", { sig: "m", show: [0] });
-defineTextCommands("emph textit textsl", { sig: "m", show: [0], style: "emph" });
-defineTextCommands("textbf", { sig: "m", show: [0], style: "strong" });
-defineTextCommands("texttt", { sig: "m", show: [0], style: "code" });
-defineTextCommands("textsc", { sig: "m", show: [0], style: "smallcaps" });
-defineTextCommands("underline uline uuline", { sig: "m", show: [0], style: "underline" });
-defineTextCommands("sout st", { sig: "m", show: [0], style: "strike" });
-defineTextCommands("hl", { sig: "m", show: [0], style: "highlight" });
-defineTextCommands("textsuperscript", { sig: "m", show: [0], style: "sup" });
-defineTextCommands("textsubscript", { sig: "m", show: [0], style: "sub" });
-defineTextCommands("shortstack", { sig: "om", show: [1] });
-defineTextCommands("makebox framebox", { sig: "oom", show: [2] });
-defineTextCommands("parbox", { sig: "ooomm", show: [4] });
-defineTextCommands("raisebox", { sig: "moom", show: [3] });
-defineTextCommands("scalebox", { sig: "mom", show: [2] });
-defineTextCommands("resizebox", { sig: "mmm", show: [2] });
-defineTextCommands("rotatebox textcolor colorbox", { sig: "omm", show: [2] });
-defineTextCommands("fcolorbox", { sig: "ommm", show: [3] });
-defineTextCommands("adjustbox href", { sig: "mm", show: [1] });
-defineTextCommands("multicolumn multirow", { sig: "mmm", show: [2] });
-defineTextCommands("footnote footnotetext marginpar marginnote", { sig: "om", show: [1], style: "footnote", before: " [", after: "]" });
-defineTextCommands("thanks", { sig: "m", show: [0], style: "footnote", before: " [", after: "]" });
-defineTextCommands("todo", { sig: "om", show: [1], style: "todo", before: "[TODO: ", after: "]" });
-defineTextCommands("url nolinkurl path", { sig: "m", show: [0], style: "url", verbatim: true });
-defineTextCommands("caption subcaption", { sig: "om", show: [1] });
-defineTextCommands("keywords", { sig: "m", show: [0], before: "Keywords: " });
-defineTextCommands("IEEEPARstart", { sig: "mm", show: [0, 1], sep: "" });
-// The second argument is only for PDF bookmarks.
-defineTextCommands("texorpdfstring", { sig: "mm", show: [0] });
-// Hidden, with their arguments: anchors, spacing, files, counters.
-defineTextCommands("label vspace hspace addvspace phantom hphantom vphantom index glsadd nocite bibliographystyle bibliography input include subfile includeonly pagestyle thispagestyle pagenumbering stepcounter refstepcounter enlargethispage cline theoremstyle date subtitle titlerunning authorrunning institute email orcid orcidID orcidlink inst city country institution department streetaddress state postcode pacs preprint icmltitle icmltitlerunning icmlkeywords shortauthors setcopyright copyrightyear acmYear acmDOI acmISBN acmJournal acmVolume acmNumber acmArticle acmMonth acmPrice acmBooktitle acmSubmissionID Description IEEEauthorblockA printAffiliationsAndNotice lstset captionsetup geometry hypersetup graphicspath", { sig: "m" });
-defineTextCommands("addlinespace footnotemark linebreak pagebreak nopagebreak nolinebreak printbibliography tableofcontents", { sig: "o" });
-defineTextCommands("title author affiliation altaffiliation address ccsdesc received color addbibresource includegraphics lstinputlisting missingfigure", { sig: "om" });
-defineTextCommands("import subimport inputfrom subinputfrom includefrom subincludefrom setcounter addtocounter icmlauthor icmlaffiliation icmlcorrespondingauthor icmlsetsymbol markboth", { sig: "mm" });
-defineTextCommands("inputminted rule", { sig: "omm" });
-defineTextCommands("acmConference", { sig: "ommm" });
-defineTextCommands("cmidrule", { sig: "pm" });
-defineTextCommands("newcommand renewcommand providecommand DeclareRobustCommand DeclareMathOperator NewDocumentCommand RenewDocumentCommand ProvideDocumentCommand newenvironment renewenvironment newtheorem spnewtheorem declaretheorem newcounter definecolor colorlet usepackage RequirePackage documentclass PassOptionsToPackage IfFileExists AtBeginDocument AtEndDocument", { sig: "*" });
-// Hidden, no arguments: layout switches and one-word structure commands.
-defineTextCommands("noindent indent smallskip medskip bigskip par centering raggedright raggedleft flushbottom raggedbottom clearpage cleardoublepage newpage maketitle listoffigures listoftables appendix FloatBarrier sloppy fussy frenchspacing nonfrenchspacing protect relax hfill vfill hrule hline toprule midrule bottomrule null strut onecolumn twocolumn balance IEEEpeerreviewmaketitle IEEEoverridecommandlockouts normalfont rmfamily sffamily ttfamily bfseries mdseries itshape slshape scshape upshape em bf it tt sc rm sf sl tiny scriptsize footnotesize small normalsize large Large LARGE huge Huge qed qedhere xspace ignorespaces unskip leavevmode selectfont makeatletter makeatother displaystyle textstyle limits nolimits nonumber notag allowbreak", { sig: "" });
-// Text symbols.
-for (const [names, text] of [
-  ["LaTeX", "LaTeX"], ["LaTeXe", "LaTeX2e"], ["TeX", "TeX"], ["BibTeX", "BibTeX"], ["S", "§"], ["P", "¶"], ["dag", "†"], ["ddag", "‡"],
-  ["copyright textcopyright", "©"], ["textregistered", "®"], ["texttrademark", "™"], ["pounds textsterling", "£"], ["euro texteuro", "€"],
-  ["textdegree", "°"], ["ldots dots textellipsis", "…"], ["cdots", "⋯"], ["textbackslash", "\\"], ["textasciitilde", "~"],
-  ["textasciicircum", "^"], ["textbar", "|"], ["textless", "<"], ["textgreater", ">"], ["textbullet", "•"], ["textendash", "–"],
-  ["textemdash", "—"], ["textquoteleft", "‘"], ["textquoteright", "’"], ["textquotedblleft", "“"], ["textquotedblright", "”"],
-  ["guillemotleft", "«"], ["guillemotright", "»"], ["ss", "ß"], ["SS", "SS"], ["o", "ø"], ["O", "Ø"], ["ae", "æ"], ["AE", "Æ"],
-  ["oe", "œ"], ["OE", "Œ"], ["aa", "å"], ["AA", "Å"], ["l", "ł"], ["L", "Ł"], ["i", "ı"], ["j", "ȷ"], ["quad enspace thinspace space", " "],
-  ["qquad", "  "], ["slash", "/"], ["and", "·"], ["ackname", "Acknowledgements"], ["textperiodcentered", "·"], ["textvisiblespace", "␣"],
-]) defineTextCommands(names, { text });
-defineTextCommands("newline", { text: "\n", style: "linebreak" });
 
 async function projectReferences() {
   const compileRoot = path.resolve(repoRoot, config.latex.cwd);

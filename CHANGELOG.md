@@ -18,6 +18,9 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
   and the text-alignment code out of `server.mjs` into `lib/latex/*.mjs`,
   `lib/text-diff.mjs` and `lib/util.mjs`. No change in behaviour. The
   dependencies run one way: util, scan, display, blocks.
+- Move the LaTeX text-command table into `lib/latex/display.mjs`. It was left
+  in `server.mjs`, so the module rendered `\textbf` and `\LaTeX` wrongly when
+  used on its own.
 
 ### Documentation
 

@@ -78,6 +78,14 @@ describe("lib modules", () => {
     }
   });
 
+  it("display.mjs carries its own text-command table", () => {
+    // The table used to be filled by server.mjs at start-up, so the module
+    // rendered \textbf and \LaTeX wrongly when used on its own.
+    const rendered = renderTex(String.raw`\textbf{bold} \LaTeX`);
+    assert.equal(rendered.display, "bold LaTeX");
+    assert.deepEqual(rendered.styles, [{ type: "strong", start: 0, end: 4 }]);
+  });
+
   it("render, BibTeX and alignment work without a running server", () => {
     assert.equal(renderTex(String.raw`\emph{sparse} things`).display, "sparse things");
     const entries = parseBibEntries("@article{key1, title = {A Title}, year = 2020}");

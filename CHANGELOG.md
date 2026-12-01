@@ -21,6 +21,14 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 - Move the LaTeX text-command table into `lib/latex/display.mjs`. It was left
   in `server.mjs`, so the module rendered `\textbf` and `\LaTeX` wrongly when
   used on its own.
+- Split the rest of `server.mjs` (about 7,400 lines) into `lib/server/*.mjs`:
+  context, storage, sources, http, processes, document, anchors, review,
+  requests, agent, chat, structure and compile. `server.mjs` keeps the route
+  table, the watchers, start-up and shutdown (about 570 lines). No change in
+  behaviour. The Host check now takes the request's local port instead of
+  asking the server object, which is the same number.
+- `tests/lib.test.mjs` now also checks that nothing under `lib/` imports
+  `server.mjs` and that no import cycle exists outside one known group.
 
 ### Documentation
 

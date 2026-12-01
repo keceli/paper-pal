@@ -93,7 +93,6 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/latex/bib.mjs` | BibTeX entry parsing. |
 | `lib/text-diff.mjs` | Line and word alignment between two versions of a text; edit spans; range mapping. |
 | `lib/util.mjs` | `sha`, `escapeRegExp`, `withoutCarriageReturns`. |
-
 | `public/app.js` | The whole front end, about 6,200 lines of plain DOM code. No framework. `public/index.html`, `public/styles.css`, `public/fonts/` complete it. |
 | `config.mjs` | Loads and validates `.paper-pal.json`; defaults; credential refusal; command and base-URL guards; `isInside`. |
 | `agent-providers.mjs` | `PROVIDER_TABLE` (the single source of truth for backends), availability, child environments, redaction, executable lookup, `buildAgentInvocation`. |

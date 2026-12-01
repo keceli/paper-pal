@@ -531,7 +531,7 @@ describe("command line entry points", () => {
     // `files` is a whitelist, so a new root module that is not listed would be missing from the tarball.
     const rootModules = (await fs.readdir(appRoot)).filter((name) => name.endsWith(".mjs"));
     for (const name of rootModules) assert.ok(pkg.files.includes(name), `${name} is not in package.json "files"`);
-    for (const entry of ["bin/", "public/", "schemas/", "examples/", "scripts/setup.mjs", "scripts/doctor.mjs", "scripts/demo.mjs", ".env.example", "paper-pal.config.example.json"]) {
+    for (const entry of ["bin/", "lib/", "public/", "schemas/", "examples/", "scripts/setup.mjs", "scripts/doctor.mjs", "scripts/demo.mjs", ".env.example", "paper-pal.config.example.json"]) {
       assert.ok(pkg.files.includes(entry), entry);
     }
     for (const entry of pkg.files.filter((value) => !value.includes("*"))) assert.ok(existsSync(path.join(appRoot, entry)), `${entry} does not exist`);

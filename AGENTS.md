@@ -73,14 +73,26 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 
 | Path | What lives there |
 |---|---|
-| `server.mjs` | The server, about 7,400 lines: project references and `.bib` file reading, outline and structure, review state, comments/proposals/linked changes, chat, prompts, agent queue and process handling, LaTeX compile, undo, security checks, the route table (near the end), SSE, start-up banner. |
+| `server.mjs` | About 570 lines: the route table, the source and request watchers, start-up and shutdown. |
+| `lib/server/context.mjs` | Loads the configuration (top-level await) and creates the state folders on import; paths, provider helpers, `HttpError`, path safety (`realPathInside`, `resolveDocument`). Every server module imports it. |
+| `lib/server/storage.mjs` | `atomicWrite`, file signatures and encodings, source versions (`rememberSource`), `withProjectLock`, `state.json`, the undo stack. |
+| `lib/server/sources.mjs` | `writeSource`: the guarded write of a manuscript file, then rebasing its open comments. |
+| `lib/server/http.mjs` | JSON and text responses, `readJson`, Host and Origin checks, `errorResponse`, SSE (`emit`), static files and the page CSP. |
+| `lib/server/processes.mjs` | `spawnCaptured`, process groups, `terminateChild`, agent failure messages. |
+| `lib/server/document.mjs` | The LaTeX project as the page sees it: references and macros, source listing, blocks with display text, outline, structure, `documentPayload`. |
+| `lib/server/anchors.mjs` | Finding selections in a source, placing anchors, `rebaseOpenAnchors`. |
+| `lib/server/review.mjs` | `saveBlock` and merging with the disk, review selections, confirmations, tracked changes. |
+| `lib/server/requests.mjs` | Rewrite requests, linked comments and changes, proposal units, accept, reject, undo, `listRequests`. |
+| `lib/server/agent.mjs` | Run records, task context and prompts, section review, `generateCodexProposal`, the agent queue. |
+| `lib/server/chat.mjs` | Chat sessions, the chat queue and turns, proposals from chat. |
+| `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
+| `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/latex/scan.mjs` | Low-level LaTeX scanning: masking comments and verbatim, brace and bracket matching, environment ends. |
 | `lib/latex/display.mjs` | LaTeX to display text: macros, KaTeX macros, text commands, citations, references, captions. |
 | `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |
 | `lib/latex/bib.mjs` | BibTeX entry parsing. |
 | `lib/text-diff.mjs` | Line and word alignment between two versions of a text; edit spans; range mapping. |
 | `lib/util.mjs` | `sha`, `escapeRegExp`, `withoutCarriageReturns`. |
-
 | `public/app.js` | The whole front end, about 6,200 lines of plain DOM code. No framework. `public/index.html`, `public/styles.css`, `public/fonts/` complete it. |
 | `config.mjs` | Loads and validates `.paper-pal.json`; defaults; credential refusal; command and base-URL guards; `isInside`. |
 | `agent-providers.mjs` | `PROVIDER_TABLE` (the single source of truth for backends), availability, child environments, redaction, executable lookup, `buildAgentInvocation`. |
@@ -95,8 +107,12 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `tests/` | `*.test.mjs` suites, `helpers.mjs`, `portable.mjs`, `run.mjs`, `fixtures/fake-agent.mjs`. |
 | `docs/` | User and reference documentation. `docs/api.md` must match the route table. |
 
-`lib/` modules are pure: no file system, no server state, no import of `server.mjs`. Imports run one
-way: `util` <- `scan` <- `display` <- `blocks`; `bib` and `text-diff` sit beside them.
+`lib/` outside `lib/server/` is pure: no file system, no server state, no import of `lib/server/` or
+`server.mjs`. Its imports run one way: `util` <- `scan` <- `display` <- `blocks`; `bib` and
+`text-diff` sit beside them. `lib/server/` modules may use the file system and child processes but
+never import `server.mjs`. Each mutable `let` lives in the one module that assigns it (an imported
+binding cannot be reassigned). The only import cycle allowed is `agent`, `chat`, `requests` and
+`structure`; `tests/lib.test.mjs` enforces all of this.
 
 `server.mjs` and `public/app.js` are being split into modules step by step; see
 [docs/DESIGN.md](docs/DESIGN.md) for the target layout and order. Do not split them as a side effect

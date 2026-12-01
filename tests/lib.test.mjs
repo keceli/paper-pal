@@ -22,35 +22,77 @@ async function libFiles(directory = libRoot) {
   return found;
 }
 
+// Imports between files under lib/, as absolute paths.
+async function importGraph() {
+  const edges = new Map();
+  for (const file of await libFiles()) {
+    const source = await fs.readFile(file, "utf8");
+    edges.set(file, [...source.matchAll(/from\s+"(\.[^"]+)"/g)].map((match) => path.resolve(path.dirname(file), match[1])));
+  }
+  return edges;
+}
+
+// Groups of files that import each other (strongly connected, size > 1).
+function importCycles(edges) {
+  let counter = 0;
+  const index = new Map();
+  const low = new Map();
+  const stack = [];
+  const onStack = new Set();
+  const cycles = [];
+  const connect = (file) => {
+    index.set(file, counter);
+    low.set(file, counter);
+    counter += 1;
+    stack.push(file);
+    onStack.add(file);
+    for (const target of edges.get(file) ?? []) {
+      if (!index.has(target)) {
+        connect(target);
+        low.set(file, Math.min(low.get(file), low.get(target)));
+      } else if (onStack.has(target)) low.set(file, Math.min(low.get(file), index.get(target)));
+    }
+    if (low.get(file) !== index.get(file)) return;
+    const group = [];
+    let member;
+    do {
+      member = stack.pop();
+      onStack.delete(member);
+      group.push(path.relative(libRoot, member));
+    } while (member !== file);
+    if (group.length > 1) cycles.push(group.sort());
+  };
+  for (const file of edges.keys()) if (!index.has(file)) connect(file);
+  return cycles;
+}
+
+const isServerModule = (file) => path.relative(libRoot, file).startsWith(`server${path.sep}`);
+
 describe("lib modules", () => {
-  it("stay pure: no server import, no file system, no child processes, no network", async () => {
-    // Importing this test file already loaded the modules without a project or
-    // a configuration, which is the other half of the check.
-    const forbidden = /from\s+"(?:[./]*server\.mjs|node:fs|node:fs\/promises|node:child_process|node:http|node:https|node:net)"/;
-    for (const file of await libFiles()) {
+  it("outside lib/server/ stay pure: no file system, child processes, network or server code", async () => {
+    // Importing this test file already loaded those modules without a project
+    // or a configuration, which is the other half of the check.
+    const forbidden = /from\s+"(?:[./]*server\.mjs|[./]*server\/[^"]*|node:fs|node:fs\/promises|node:child_process|node:http|node:https|node:net)"/;
+    for (const file of (await libFiles()).filter((value) => !isServerModule(value))) {
       const source = await fs.readFile(file, "utf8");
-      assert.doesNotMatch(source, forbidden, `${path.relative(appRoot, file)} imports something lib/ must not use`);
+      assert.doesNotMatch(source, forbidden, `${path.relative(appRoot, file)} imports something a pure lib/ module must not use`);
     }
   });
 
-  it("import in one direction only", async () => {
-    const edges = new Map();
+  it("never import server.mjs", async () => {
     for (const file of await libFiles()) {
       const source = await fs.readFile(file, "utf8");
-      const targets = [...source.matchAll(/from\s+"(\.[^"]+)"/g)].map((match) => path.resolve(path.dirname(file), match[1]));
-      edges.set(file, targets);
+      assert.doesNotMatch(source, /from\s+"[./]*server\.mjs"/, `${path.relative(appRoot, file)} imports server.mjs`);
     }
-    const visiting = new Set();
-    const done = new Set();
-    const visit = (file, trail) => {
-      if (done.has(file)) return;
-      assert.ok(!visiting.has(file), `import cycle: ${[...trail, file].map((f) => path.relative(appRoot, f)).join(" -> ")}`);
-      visiting.add(file);
-      for (const target of edges.get(file) ?? []) visit(target, [...trail, file]);
-      visiting.delete(file);
-      done.add(file);
-    };
-    for (const file of edges.keys()) visit(file, []);
+  });
+
+  it("have no import cycles except the known feature group in lib/server/", async () => {
+    // agent, chat, requests and structure call each other (a proposal starts
+    // an agent run, a chat creates proposals, a structure plan creates
+    // requests). docs/DESIGN.md tracks breaking this group up. Any other
+    // cycle, or a wider group, fails here.
+    const known = ["server/agent.mjs", "server/chat.mjs", "server/requests.mjs", "server/structure.mjs"].map((value) => value.split("/").join(path.sep));
+    assert.deepEqual(importCycles(await importGraph()), [known]);
   });
 
   it("parseBlocks tiles every sample source: blocks in order, exact slices, only whitespace between", async () => {
@@ -76,6 +118,14 @@ describe("lib modules", () => {
       }
       assert.equal(source.slice(cursor).trim(), "", `${path.basename(file)}: text lost after the last block`);
     }
+  });
+
+  it("display.mjs carries its own text-command table", () => {
+    // The table used to be filled by server.mjs at start-up, so the module
+    // rendered \textbf and \LaTeX wrongly when used on its own.
+    const rendered = renderTex(String.raw`\textbf{bold} \LaTeX`);
+    assert.equal(rendered.display, "bold LaTeX");
+    assert.deepEqual(rendered.styles, [{ type: "strong", start: 0, end: 4 }]);
   });
 
   it("render, BibTeX and alignment work without a running server", () => {

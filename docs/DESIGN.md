@@ -64,14 +64,20 @@ Server (server.mjs: start-up, route table)
 | `lib/documents/index.mjs` | The document interface and format lookup by extension | Planned |
 | `lib/documents/latex.mjs` | LaTeX behind the interface | Planned |
 | `lib/docx/zip.mjs`, `xml.mjs`, `paragraphs.mjs`, `revisions.mjs` | `.docx` reading and tracked-change writing | Planned |
-| `lib/server/context.mjs` | Paths, configuration, locks, atomic writes, shared by server modules | Planned |
-| `lib/server/*.mjs` | Review state, requests and proposals, agent queue, chat, compile, versions | Planned |
+| `lib/server/context.mjs` | Configuration, paths, provider helpers, path safety; loaded first | Done |
+| `lib/server/*.mjs` | Storage, HTTP, processes, document, anchors, review, requests, agent, chat, structure, compile | Done |
+| `lib/server/versions.mjs` | Version snapshots and comparison | Planned |
 | `lib/zotero.mjs` | Zotero client | Planned |
 | `lib/kb/*.mjs` | Knowledge-base index and search | Planned |
 
-`lib/` modules never import `server.mjs`. `tests/lib.test.mjs` checks that `lib/` modules use no file
-system, child processes or network, and that their imports have no cycles. Server modules under
-`lib/server/` will be exempt from the first check and live under their own rule.
+`lib/` modules never import `server.mjs`. `tests/lib.test.mjs` checks that the pure modules use no
+file system, child processes or network, and that imports have no cycles except one known group.
+
+**Known debt:** `agent`, `chat`, `requests` and `structure` import each other, because the features
+call each other (a proposal starts an agent run, a chat turn creates a proposal, a structure plan
+creates requests). It is safe at run time, because these modules have no top-level code that uses
+another module's values. To break it later: the agent queue takes a callback for "proposal ready"
+instead of importing `requests`, and `chat` and `structure` go through a small `requests` API.
 
 ## Document interface
 
@@ -198,8 +204,8 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 
 | Step | Change | Status |
 |---|---|---|
-| 1a | Move pure LaTeX and text-diff code to `lib/`; add `tests/lib.test.mjs` | Done (branch `refactor/split-server`) |
-| 1b | Split the stateful server code into `lib/server/*` around a context module | Next |
+| 1a | Move pure LaTeX and text-diff code to `lib/`; add `tests/lib.test.mjs` | Done |
+| 1b | Split the stateful server code into `lib/server/*` around a context module | Done (branch `refactor/server-modules`) |
 | 2 | Introduce the document interface; move LaTeX behind it | |
 | 3 | Split `public/app.js` into ES modules | |
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |

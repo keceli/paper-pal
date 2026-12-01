@@ -76,7 +76,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `server.mjs` | About 570 lines: the route table, the source and request watchers, start-up and shutdown. |
 | `lib/server/context.mjs` | Loads the configuration (top-level await) and creates the state folders on import; paths, provider helpers, `HttpError`, path safety (`realPathInside`, `resolveDocument`). Every server module imports it. |
 | `lib/server/storage.mjs` | `atomicWrite`, file signatures and encodings, source versions (`rememberSource`), `withProjectLock`, `state.json`, the undo stack. |
-| `lib/server/sources.mjs` | `writeSource`: the guarded write of a manuscript file, then rebasing its open comments. |
+| `lib/server/sources.mjs` | `readSourceText` and `writeSource`: reading and writing a manuscript file through its format, then rebasing its open comments. |
 | `lib/server/http.mjs` | JSON and text responses, `readJson`, Host and Origin checks, `errorResponse`, SSE (`emit`), static files and the page CSP. |
 | `lib/server/processes.mjs` | `spawnCaptured`, process groups, `terminateChild`, agent failure messages. |
 | `lib/server/document.mjs` | The LaTeX project as the page sees it: references and macros, source listing, blocks with display text, outline, structure, `documentPayload`. |
@@ -87,6 +87,8 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/chat.mjs` | Chat sessions, the chat queue and turns, proposals from chat. |
 | `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
+| `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
+| `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`). |
 | `lib/latex/scan.mjs` | Low-level LaTeX scanning: masking comments and verbatim, brace and bracket matching, environment ends. |
 | `lib/latex/display.mjs` | LaTeX to display text: macros, KaTeX macros, text commands, citations, references, captions. |
 | `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |

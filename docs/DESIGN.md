@@ -61,8 +61,8 @@ Server (server.mjs: start-up, route table)
 | `lib/util.mjs` | Hash, regexp escape, line endings | Pure, done |
 | `lib/latex/scan.mjs`, `display.mjs`, `blocks.mjs`, `bib.mjs` | LaTeX parsing and display | Pure, done |
 | `lib/text-diff.mjs` | Line and word alignment, range mapping | Pure, done |
-| `lib/documents/index.mjs` | The document interface and format lookup by extension | Planned |
-| `lib/documents/latex.mjs` | LaTeX behind the interface | Planned |
+| `lib/documents/index.mjs` | The document interface and format lookup by extension | Done |
+| `lib/documents/latex.mjs` | LaTeX behind the interface | Done |
 | `lib/docx/zip.mjs`, `xml.mjs`, `paragraphs.mjs`, `revisions.mjs` | `.docx` reading and tracked-change writing | Planned |
 | `lib/server/context.mjs` | Configuration, paths, provider helpers, path safety; loaded first | Done |
 | `lib/server/*.mjs` | Storage, HTTP, processes, document, anchors, review, requests, agent, chat, structure, compile | Done |
@@ -82,27 +82,34 @@ instead of importing `requests`, and `chat` and `structure` go through a small `
 ## Document interface
 
 Everything above the format layer (comments, anchors, proposals, diffs, review progress) works on
-blocks and character offsets in a block's text. Each format supplies:
+the editable text of a file and character offsets in it. A format (`lib/documents/`) supplies:
 
 ```js
 {
-  extensions: [".tex"],
-  read(bytes) -> { text, blocks },            // text: the editable source as a string
-  display(block, context) -> { display, displayStarts, displayEnds, ... },
-  replace(document, start, end, replacement, { author, tracked }) -> bytes,
-  references?(document) -> citations and labels,
+  id: "latex",
+  extensions: [".tex", ".md", ".bib"],
+  decode(bytes) -> text,                      // the editable text
+  encode(text, previousBytes) -> string | bytes,
+  blocks(text) -> blocks that tile the text,
+  render(raw, kind, macros, references) -> { display, displayStarts, displayEnds, ... },
 }
 ```
 
-- **LaTeX:** `text` is the file. `replace` is a string splice. This is today's behaviour moved behind
-  the interface.
-- **Word:** `text` is the paragraph text of `word/document.xml`, one block per paragraph, with a map
-  from text offsets back to runs. `replace` rewrites only the touched runs: old text goes into
-  `<w:del>`, new text into `<w:ins>`, carrying the first touched run's formatting. With
-  `tracked: false` it replaces the text directly.
+The server reaches it only through `formatFor(path)`, `blocksOf`, `renderOf` (`lib/documents/index.mjs`)
+and `readSourceText` / `writeSource` (`lib/server/sources.mjs`). Writes pass the file's current bytes
+to `encode`, so a format can keep what is not text.
 
-The anchoring, rebasing and diff code already works on plain text and offsets, so it should not need
-to know which format it is looking at.
+- **LaTeX:** `text` is the file; `decode` and `encode` are the identity on UTF-8. This is the old
+  behaviour behind the interface.
+- **Word:** `text` is the paragraph text of `word/document.xml`, one paragraph per line, with a map
+  from text offsets back to runs. `encode` diffs the new text against the old (`lib/text-diff.mjs`)
+  and rewrites only the touched runs: old text goes into `<w:del>`, new text into `<w:ins>`,
+  carrying the first touched run's formatting.
+
+Still LaTeX-only, to be routed through the format when Word arrives (step 5):
+`documentPayload`, the outline and the structure view (`lib/server/document.mjs`), the heading check
+on save (`assertNoNestedHeadingCommands`), linked comments and changes (limited to `.tex`), and the
+PDF compile. Each gets a format hook only when Word needs it.
 
 ### Word specifics
 
@@ -205,8 +212,8 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 | Step | Change | Status |
 |---|---|---|
 | 1a | Move pure LaTeX and text-diff code to `lib/`; add `tests/lib.test.mjs` | Done |
-| 1b | Split the stateful server code into `lib/server/*` around a context module | Done (branch `refactor/server-modules`) |
-| 2 | Introduce the document interface; move LaTeX behind it | |
+| 1b | Split the stateful server code into `lib/server/*` around a context module | Done |
+| 2 | Introduce the document interface; move LaTeX behind it | Done (branch `refactor/document-interface`) |
 | 3 | Split `public/app.js` into ES modules | |
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |
 | 5 | Word support: read, display, tracked-change writes | |

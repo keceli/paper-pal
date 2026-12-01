@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, it } from "node:test";
+import { blocksOf, decodeSource, encodeSource, formatFor, renderOf, supportedExtensions } from "../lib/documents/index.mjs";
 import { parseBibEntries } from "../lib/latex/bib.mjs";
 import { parseBlocks } from "../lib/latex/blocks.mjs";
 import { renderTex } from "../lib/latex/display.mjs";
@@ -137,5 +138,26 @@ describe("lib modules", () => {
     const alignment = alignEdit(oldText, newText);
     assert.ok(carriedOver(alignment, 0, 15), "the unchanged first line is carried over");
     assert.ok(!carriedOver(alignment, 15, newText.length), "the edited line is not");
+  });
+});
+
+describe("source formats", () => {
+  it("pick a format by extension, case-insensitively, and none for other files", () => {
+    for (const name of ["paper.tex", "sections/Intro.TEX", "notes.md", "refs.bib"]) assert.equal(formatFor(name)?.id, "latex", name);
+    assert.equal(formatFor("figure.png"), null);
+    assert.equal(formatFor("Makefile"), null);
+    assert.deepEqual([...supportedExtensions()].sort(), [".bib", ".md", ".tex"]);
+  });
+
+  it("refuse to parse a file no format handles", () => {
+    assert.throws(() => blocksOf("figure.png", "x"), /No source format handles \.png/);
+  });
+
+  it("LaTeX: decode and encode are the identity on UTF-8 text, and blocks and render match lib/latex", () => {
+    const text = "\\section{Intro}\nCafé text with \\emph{stress}.\n";
+    assert.equal(decodeSource("a.tex", Buffer.from(text, "utf8")), text);
+    assert.equal(encodeSource("a.tex", text, Buffer.from("old")), text);
+    assert.deepEqual(blocksOf("a.tex", text), parseBlocks(text));
+    assert.deepEqual(renderOf("a.tex", "\\emph{stress}", "paragraph"), renderTex("\\emph{stress}"));
   });
 });

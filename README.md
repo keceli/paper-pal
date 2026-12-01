@@ -221,8 +221,9 @@ No default model ids ship with Paper Pal, because they go stale; take one from y
   </picture>
   </details>
 - **PDF pane** that recompiles with `latexmk` after accepted changes. Light and dark themes.
+- **Word documents.** `.docx` files open as prose too; an accepted edit is saved as a Word tracked change, word by word, and Undo restores the exact file. Fields, links, equations and objects are left alone. See [Word documents](docs/word.md).
 
-Reference: [configuration](docs/configuration.md) · [LaTeX support and limits](docs/latex-conventions.md) · [backends](docs/backends.md) · [local HTTP API](docs/api.md) · [changelog](CHANGELOG.md)
+Reference: [configuration](docs/configuration.md) · [LaTeX support and limits](docs/latex-conventions.md) · [Word documents](docs/word.md) · [backends](docs/backends.md) · [local HTTP API](docs/api.md) · [changelog](CHANGELOG.md)
 
 ## FAQ
 
@@ -288,7 +289,7 @@ No. Paper Pal (two words, repository <code>claire1217/paper-pal</code>) is an in
 
 ## Roadmap
 
-Splitting the two large source files into modules, `\chapter` support, an editable title block, footnote numbering, a settings screen for backends, and a packaged release so installing does not need git.
+Splitting the front-end file into modules, formatting in Word documents, `\chapter` support, an editable title block, footnote numbering, a settings screen for backends, and a packaged release so installing does not need git.
 
 ## Contributing
 

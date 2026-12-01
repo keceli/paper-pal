@@ -325,9 +325,12 @@ export async function loadReviewConfig({ appRoot, argv = process.argv.slice(2), 
   assertNoSecrets(raw, configPath);
   const sourceRoot = relativeSetting(raw.sourceRoot ?? ".", "sourceRoot");
   const defaultDocument = relativeSetting(raw.defaultDocument ?? "main.tex", "defaultDocument");
-  const pdf = relativeSetting(raw.pdf ?? defaultDocument.replace(/[.]tex$/i, ".pdf"), "pdf");
+  const pdf = relativeSetting(raw.pdf ?? defaultDocument.replace(/[.](?:tex|docx)$/i, ".pdf"), "pdf");
   const latex = {
-    enabled: raw.latex?.enabled !== false,
+    // On unless switched off; a Word manuscript has nothing to compile.
+    enabled: raw.latex?.enabled === undefined || raw.latex?.enabled === null
+      ? !/[.]docx$/i.test(defaultDocument)
+      : raw.latex.enabled !== false,
     cwd: relativeSetting(raw.latex?.cwd ?? path.posix.dirname(defaultDocument), "latex.cwd"),
     command: latexCommand(raw.latex?.command, env),
     args: Array.isArray(raw.latex?.args)

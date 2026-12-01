@@ -523,7 +523,8 @@ describe("command line entry points", () => {
     assert.equal(pkg.license, "MIT");
     assert.deepEqual(pkg.bin, { "paper-pal": "bin/paper-pal.mjs" });
     for (const name of ["setup", "doctor", "start", "dev", "demo", "check", "test"]) assert.ok(pkg.scripts[name], name);
-    assert.deepEqual(Object.keys(pkg.dependencies), ["katex"]);
+    // fflate reads and writes the zip package of a .docx (docs/DESIGN.md).
+    assert.deepEqual(Object.keys(pkg.dependencies), ["fflate", "katex"]);
   });
 
   it("the published package lists every module it needs and nothing for development", async () => {

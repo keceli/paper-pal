@@ -5,7 +5,7 @@
 //
 // Exit codes: 0 ok · 2 usage · 3 project not found · 4 no main .tex found ·
 //             5 several candidates (listed) · 6 configuration already exists
-import { existsSync, promises as fs, realpathSync } from "node:fs";
+import { existsSync, promises as fs, readdirSync, realpathSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -27,7 +27,7 @@ const usageText = [
   "",
   "Options:",
   "  --repo <dir>              The project directory (same as the positional argument)",
-  "  --main <file.tex>         Manuscript entry point, relative to the project",
+  "  --main <file.tex|.docx>   Manuscript entry point, relative to the project",
   "                            (default: main.tex, else the one .tex with \\documentclass)",
   "  --source <dir>            Restrict readable/writable sources (default: .)",
   "                            An absolute --main or --source inside the project is stored relative.",
@@ -169,11 +169,15 @@ if (!main) {
     if (candidates.length === 1) main = candidates[0];
     else if (named.length === 1) main = named[0];
     else if (!candidates.length) {
-      fail(EXIT.noMain, "no_main_tex", `No .tex file containing \\documentclass was found under ${repoRoot}. Pass --main <file.tex>.`);
+      // No LaTeX at all: a folder with exactly one Word file uses it. Word's
+      // lock files ("~$name.docx") are not documents.
+      const wordFiles = readdirSync(repoRoot).filter((name) => /[.]docx$/i.test(name) && !name.startsWith("~$"));
+      if (wordFiles.length === 1) main = wordFiles[0];
+      else fail(EXIT.noMain, "no_main_tex", `No .tex file containing \\documentclass was found under ${repoRoot}${wordFiles.length > 1 ? ", and there are several Word files" : ""}. Pass --main <file.tex> or --main <file.docx>.`);
     } else {
       fail(EXIT.severalMain, "several_main_tex", "Several files could be the manuscript entry point. Pass --main <file.tex> to choose one:", { candidates });
     }
-    mainDetection = "documentclass";
+    mainDetection = /[.]docx$/i.test(main) ? "word" : "documentclass";
   }
 }
 // The configuration only accepts paths relative to the project, so an absolute
@@ -214,8 +218,9 @@ if (!isInside(path.resolve(repoRoot, sourceRoot), absoluteMain)) {
 
 // Compilation: an explicit flag wins; otherwise on when latexmk is installed.
 const latexmkFound = Boolean(resolveExecutable("latexmk"));
-const compile = flags.has("--no-compile")
-  ? { enabled: false, decidedBy: "flag" }
+const wordManuscript = /[.]docx$/i.test(main);
+const compile = flags.has("--no-compile") || wordManuscript
+  ? { enabled: false, decidedBy: wordManuscript && !flags.has("--no-compile") ? "word" : "flag" }
   : flags.has("--compile")
     ? { enabled: true, decidedBy: "flag" }
     : { enabled: latexmkFound, decidedBy: "auto" };
@@ -232,10 +237,10 @@ const providerBlock = {
 };
 const config = {
   title: values["--title"] || path.basename(repoRoot),
-  projectLabel: "Local LaTeX project",
+  projectLabel: wordManuscript ? "Local Word document" : "Local LaTeX project",
   sourceRoot,
   defaultDocument: main,
-  pdf: path.posix.join(mainDirectory, mainName.replace(/[.]tex$/i, ".pdf")),
+  pdf: path.posix.join(mainDirectory, mainName.replace(/[.](?:tex|docx)$/i, ".pdf")),
   latex: {
     enabled: compile.enabled,
     cwd: mainDirectory,

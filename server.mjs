@@ -3,6 +3,7 @@
 // lib/latex/, lib/text-diff.mjs, lib/util.mjs (pure). Importing
 // lib/server/context.mjs loads the configuration first.
 
+import { checkSource, decodeSource } from "./lib/documents/index.mjs";
 import { spawn } from "node:child_process";
 import { existsSync, promises as fs, watch } from "node:fs";
 import { createServer } from "node:http";
@@ -85,7 +86,6 @@ import { confirmSelection, resolveTrackedChange, saveBlock, unconfirmSelection }
 import {
   fileSignature,
   recentWrites,
-  sourceEncoding,
   sourceSignatures,
   undoStatus,
   withProjectLock,
@@ -431,7 +431,7 @@ const server = createServer(async (request, response) => {
 // a file once it has been replaced by rename (which is how this app and most
 // editors save). A slow poll of modification times covers both gaps; the
 // signature map keeps the two from reporting the same edit twice.
-const watchedSourcePattern = /[.](?:tex|bib|md)$/i;
+const watchedSourcePattern = /[.](?:tex|bib|md|docx)$/i;
 
 async function noteSourceChange(absolutePath) {
   const relativePath = relativeRepo(absolutePath);
@@ -447,7 +447,7 @@ async function noteSourceChange(absolutePath) {
   // forgets the old text.
   void withProjectLock(async () => {
     const bytes = await fs.readFile(absolutePath);
-    if (sourceEncoding(bytes).valid) await rebaseOpenAnchors(relativePath, null, bytes.toString("utf8"));
+    if (checkSource(relativePath, bytes).valid) await rebaseOpenAnchors(relativePath, null, decodeSource(relativePath, bytes));
   }).catch(() => {});
   emit("document", { path: relativePath, reason: "external-change" });
 }

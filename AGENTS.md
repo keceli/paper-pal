@@ -16,13 +16,13 @@ The rest of this file is for agents (and people) changing the code.
 
 ## Project overview
 
-Paper Pal is a local, review-first writing workspace for LaTeX manuscripts. A Node (>= 20)
+Paper Pal is a local, review-first writing workspace for LaTeX manuscripts and Word documents. A Node (>= 20)
 HTTP server with no framework listens on `127.0.0.1:4317`, parses `.tex` files into blocks and
 serves a single-page app that shows them as prose. The author selects a passage and comments.
 An agent backend (Codex CLI, Claude Code CLI, or an HTTP API through `api-adapter.mjs`) returns
 a proposal. The page shows a diff. The source file is written only when the author accepts.
 
-- Runtime dependency: `katex` only. No bundler, no transpiler, no build step. `public/` is served as is.
+- Runtime dependencies: `katex`, and `fflate` for Word files. No bundler, no transpiler, no build step. `public/` is served as is.
 - ES modules everywhere (`"type": "module"`, `.mjs` on the server side).
 - Formerly a private tool named "Draft Review". Old on-disk names are still read; see `names.mjs`.
 
@@ -79,6 +79,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/sources.mjs` | `readSourceText` and `writeSource`: reading and writing a manuscript file through its format, then rebasing its open comments. |
 | `lib/server/http.mjs` | JSON and text responses, `readJson`, Host and Origin checks, `errorResponse`, SSE (`emit`), static files and the page CSP. |
 | `lib/server/processes.mjs` | `spawnCaptured`, process groups, `terminateChild`, agent failure messages. |
+| `lib/server/word-document.mjs` | The page payload of a Word file, same shape as a LaTeX one. |
 | `lib/server/document.mjs` | The LaTeX project as the page sees it: references and macros, source listing, blocks with display text, outline, structure, `documentPayload`. |
 | `lib/server/anchors.mjs` | Finding selections in a source, placing anchors, `rebaseOpenAnchors`. |
 | `lib/server/review.mjs` | `saveBlock` and merging with the disk, review selections, confirmations, tracked changes. |
@@ -88,7 +89,9 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
-| `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`). |
+| `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`), with the UTF-8 check. |
+| `lib/documents/docx.mjs` | The Word format (`.docx`): paragraphs as text, edits as tracked changes, byte snapshots for Undo. |
+| `lib/docx/` | `.docx` internals: `zip.mjs` (fflate, size cap), `xml.mjs` (span-keeping tokenizer), `paragraphs.mjs` (the paragraph model, locked parts), `revisions.mjs` (writing `w:ins`/`w:del`). |
 | `lib/latex/scan.mjs` | Low-level LaTeX scanning: masking comments and verbatim, brace and bracket matching, environment ends. |
 | `lib/latex/display.mjs` | LaTeX to display text: macros, KaTeX macros, text commands, citations, references, captions. |
 | `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |

@@ -74,8 +74,8 @@ ships no model ids.
 | `title` | folder name | Shown in the page and the start banner. |
 | `projectLabel` | `"Local manuscript"` | Small label under the title. Setup writes `"Local LaTeX project"`. |
 | `sourceRoot` | `"."` | Relative to the project. Paper Pal reads and writes `.tex` files only below this folder. Absolute paths and `..` are rejected. |
-| `defaultDocument` | `"main.tex"` | The entry point, relative to the project, inside `sourceRoot`. Must exist. `\input` and `\include` are followed from here. |
-| `pdf` | `defaultDocument` with `.pdf` | The compiled PDF shown in the page. |
+| `defaultDocument` | `"main.tex"` | The entry point, relative to the project, inside `sourceRoot`. Must exist. `\input` and `\include` are followed from here. A `.docx` file makes a Word project ([Word documents](word.md)). |
+| `pdf` | `defaultDocument` with `.pdf` (for `.tex` and `.docx`) | The compiled PDF shown in the page. |
 | `ui.initialDocument` | `defaultDocument` | File opened first. Must exist inside `sourceRoot`. |
 | `ui.hiddenDocuments` | `[]` | Relative paths left out of the file list. |
 | `approvedDocuments` | `[]` | Relative paths of files whose blocks start as "confirmed" instead of "draft". |
@@ -84,7 +84,7 @@ ships no model ids.
 
 | Field | Default | Notes |
 |---|---|---|
-| `latex.enabled` | `true` | Setup writes `true` only when `latexmk` is on `PATH`. With `false`, nothing is compiled. |
+| `latex.enabled` | `true`, or `false` when `defaultDocument` is a `.docx` | Setup writes `true` only when `latexmk` is on `PATH` and the manuscript is LaTeX. With `false`, nothing is compiled. |
 | `latex.cwd` | folder of `defaultDocument` | Working directory of the compile. Must exist when compilation is enabled. The `.aux` file found here supplies reference and citation numbers. |
 | `latex.command` | `"latexmk"` | One of `latexmk`, `pdflatex`, `xelatex`, `lualatex`, `tectonic`, `make`. Anything else needs `PAPER_PAL_ALLOW_CUSTOM_LATEX=1`. |
 | `latex.args` | `["-pdf", "-interaction=nonstopmode", "-halt-on-error", "<main file name>"]` | Passed as written. |

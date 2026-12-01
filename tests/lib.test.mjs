@@ -146,7 +146,7 @@ describe("source formats", () => {
     for (const name of ["paper.tex", "sections/Intro.TEX", "notes.md", "refs.bib"]) assert.equal(formatFor(name)?.id, "latex", name);
     assert.equal(formatFor("figure.png"), null);
     assert.equal(formatFor("Makefile"), null);
-    assert.deepEqual([...supportedExtensions()].sort(), [".bib", ".md", ".tex"]);
+    assert.deepEqual([...supportedExtensions()].sort(), [".bib", ".docx", ".md", ".tex"]);
   });
 
   it("refuse to parse a file no format handles", () => {

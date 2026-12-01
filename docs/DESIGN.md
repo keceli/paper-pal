@@ -1,0 +1,223 @@
+# Design: a lean paper assistant built on Paper Pal
+
+Status: draft, 1 December 2026. Owner: Murat Keçeli.
+
+This fork turns Paper Pal into a personal writing assistant for papers and, later, proposals. It
+adds Word files, Zotero, a knowledge base, version comparison and Argonne model endpoints. It keeps
+what makes Paper Pal worth forking: one runtime dependency, no build step, and nothing written to
+the manuscript without an explicit click.
+
+## Goals
+
+1. **Review loop.** Select a passage, say what is wrong, get a word-level diff, then accept, reject,
+   regenerate or reply. This exists today for LaTeX.
+2. **LaTeX and Word.** The same loop on `.tex` and `.docx`. Edits to a `.docx` are saved as Word
+   tracked changes, so coauthors review them in Word.
+3. **Version comparison.** Compare any two saved versions of a file, not just the last edit.
+4. **Zotero.** Insert and check citations against the author's own library.
+5. **Knowledge base.** The agent reads the papers and notes the author points it to, and cites only
+   what it found there.
+6. **Argonne endpoints.** Argo and the ALCF inference endpoints work as backends, next to Claude
+   Code, Codex, Ollama and the hosted APIs.
+
+## Non-goals
+
+- Multi-user hosting, accounts or real-time co-editing. It is a local app for one author.
+- Writing whole papers unattended. The agent proposes; the author decides.
+- A rich text editor for Word. Formatting, figures and layout stay in Word.
+- Plugins for VS Code, Claude Code or OpenCode. They can drive the app through its API later.
+
+## Principles
+
+- **Lean.** A feature that needs a new dependency, a build step or a background service needs a
+  written reason in this file first. Prefer Node built-ins and small in-house code.
+- **Every feature can be switched off** in the configuration, and the app works without it.
+- **Pure core, thin shell.** Format handling, diffing and retrieval are pure modules under `lib/`
+  with their own tests. File access, HTTP and child processes stay in the server layer.
+- **Keep the upstream invariants** in [AGENTS.md](../AGENTS.md): loopback only, writes only on an
+  author action, keys only from the environment, no third-party requests from the page.
+
+## Architecture
+
+```
+Browser (public/: plain ES modules, no framework)
+   |  HTTP + SSE on 127.0.0.1
+Server (server.mjs: start-up, route table)
+   |-- lib/server/*      state, requests, agent queue, chat, compile, versions, security
+   |-- lib/documents/    one interface, two formats
+   |      |-- latex      uses lib/latex/*
+   |      `-- docx       uses lib/docx/*
+   |-- lib/zotero.mjs    Zotero local API + Better BibTeX
+   |-- lib/kb/           knowledge base: index and search
+   `-- agent-providers.mjs, api-adapter.mjs
+          Claude Code / Codex CLI (read-only), OpenAI-compatible APIs:
+          Argo, ALCF, Ollama, hosted providers
+```
+
+### Module layout (target)
+
+| Path | Role | State |
+|---|---|---|
+| `lib/util.mjs` | Hash, regexp escape, line endings | Pure, done |
+| `lib/latex/scan.mjs`, `display.mjs`, `blocks.mjs`, `bib.mjs` | LaTeX parsing and display | Pure, done |
+| `lib/text-diff.mjs` | Line and word alignment, range mapping | Pure, done |
+| `lib/documents/index.mjs` | The document interface and format lookup by extension | Planned |
+| `lib/documents/latex.mjs` | LaTeX behind the interface | Planned |
+| `lib/docx/zip.mjs`, `xml.mjs`, `paragraphs.mjs`, `revisions.mjs` | `.docx` reading and tracked-change writing | Planned |
+| `lib/server/context.mjs` | Paths, configuration, locks, atomic writes, shared by server modules | Planned |
+| `lib/server/*.mjs` | Review state, requests and proposals, agent queue, chat, compile, versions | Planned |
+| `lib/zotero.mjs` | Zotero client | Planned |
+| `lib/kb/*.mjs` | Knowledge-base index and search | Planned |
+
+`lib/` modules never import `server.mjs`. `tests/lib.test.mjs` checks that `lib/` modules use no file
+system, child processes or network, and that their imports have no cycles. Server modules under
+`lib/server/` will be exempt from the first check and live under their own rule.
+
+## Document interface
+
+Everything above the format layer (comments, anchors, proposals, diffs, review progress) works on
+blocks and character offsets in a block's text. Each format supplies:
+
+```js
+{
+  extensions: [".tex"],
+  read(bytes) -> { text, blocks },            // text: the editable source as a string
+  display(block, context) -> { display, displayStarts, displayEnds, ... },
+  replace(document, start, end, replacement, { author, tracked }) -> bytes,
+  references?(document) -> citations and labels,
+}
+```
+
+- **LaTeX:** `text` is the file. `replace` is a string splice. This is today's behaviour moved behind
+  the interface.
+- **Word:** `text` is the paragraph text of `word/document.xml`, one block per paragraph, with a map
+  from text offsets back to runs. `replace` rewrites only the touched runs: old text goes into
+  `<w:del>`, new text into `<w:ins>`, carrying the first touched run's formatting. With
+  `tracked: false` it replaces the text directly.
+
+The anchoring, rebasing and diff code already works on plain text and offsets, so it should not need
+to know which format it is looking at.
+
+### Word specifics
+
+- **Zip:** `fflate` (zero dependencies, about 30 kB) to read and write the package. This is the only
+  planned new runtime dependency. Node has no built-in zip reader.
+- **XML:** a small in-house tokenizer for the WordprocessingML subset used here (paragraphs, runs,
+  text, tabs, breaks, existing insertions and deletions). Unknown elements pass through untouched.
+  Word writes well-formed XML, so a general XML library is not needed.
+- **Existing tracked changes** in the file are shown read-only in v1. The author resolves them in Word.
+- **Comments:** v1 keeps Paper Pal's own comments in `.paper-pal/`. Writing them into
+  `word/comments.xml` is a later option.
+- **Preview:** no PDF compile for `.docx`. The prose view is the preview.
+- **Safety:** a `.docx` is always saved as a new file version first (see Versions), and a write is
+  refused if the file changed on disk since it was read.
+
+## Versions and comparison
+
+- A version is a snapshot of one source file, saved in `.paper-pal/versions/` on every accepted
+  change, on Undo, and on demand ("Save version" with a name).
+- When the project is a git repository, its commits are listed as versions too (read through `git
+  show`, read-only).
+- **Compare** picks any two versions and shows a word-level diff in the prose view, using
+  `lib/text-diff.mjs`. For Word this compares paragraph text, not formatting.
+- Snapshots are pruned by count per file (configurable, default 50). Named versions are never pruned.
+
+## Models and endpoints
+
+Paper Pal already speaks the OpenAI protocol through `api-adapter.mjs`, and the `custom` provider
+takes a base URL from the app's `.env`. That covers any OpenAI-compatible endpoint without code.
+
+- **Argo:** add a preset row in `PROVIDER_TABLE` (`argo`), protocol `openai`, base URL and key
+  variable from `.env`. To check: which OpenAI-compatible route to use (Argo's own, or a local
+  `argo-proxy`), and whether it needs the Argonne network or VPN.
+- **ALCF inference endpoints:** add a preset (`alcf`). Access tokens come from Globus and expire, so
+  the key cannot sit in `.env` for long. Add one app-level setting, `tokenCommand`: a command that
+  prints a fresh token (ALCF's token script). It runs at most once per request and only when the
+  last token is older than its lifetime. Like every command setting it is allowed only from the app
+  folder's `.env`, never from a project file (invariant 6).
+- Model ids stay in configuration, never in code (invariant 8).
+- The CLI agents (Claude Code, Codex) keep working as they do. They read the repository themselves.
+  API backends get the context that the server assembles.
+
+## Zotero
+
+- Talk to the Zotero desktop app's local API (`http://127.0.0.1:23119/api/`, Zotero 7), read-only.
+  It mirrors the Zotero web API. No key, no network.
+- Use Better BibTeX's local endpoint for citation keys and for exporting a `.bib` file. If Better
+  BibTeX is missing, fall back to the project's own `.bib`.
+- Features, in order:
+  1. A citation picker: search the library, insert `\cite{key}` in LaTeX, or a plain "(Author Year)"
+     with a note in Word. Zotero field codes in Word are out of scope for v1.
+  2. Citation check: every cited key exists in the library or the `.bib`, and its title and year
+     match. Shown as review findings.
+  3. Cited sources as context: abstracts and notes of the papers a passage cites go to the agent
+     with the request.
+- If Zotero is not running, the panel says so and everything else works.
+
+## Knowledge base
+
+The knowledge base is what the agent may cite or rely on beyond the manuscript.
+
+- **Sources:** a Zotero collection (metadata, abstracts, notes, and full text from Zotero's index),
+  plus a project folder of notes and PDFs' extracted text (for example `notes/`).
+- **v1, keyword search:** an in-house BM25 index over chunks of about 300 words, stored as one JSON
+  file in `.paper-pal/kb/`. No dependency, rebuilt on demand. Good enough for "what did my 2023
+  paper say about X".
+- **v2, only if v1 falls short:** embeddings from the configured OpenAI-compatible endpoint (Argo or
+  ALCF), stored with `node:sqlite` (needs Node 22, so the minimum version moves from 20). No
+  separate vector database.
+- **Use in prompts:** for a request, the top passages go to the agent with their source keys. The
+  prompt tells it to cite only from these passages and to say "[no source]" otherwise. Findings
+  without a source are flagged in the review view.
+- **PDF text:** read from Zotero's full-text index first. Extracting PDFs in-house is out of scope
+  for v1, because it would need a large dependency.
+
+## Interface changes
+
+- A file list that shows `.tex` and `.docx` together.
+- A version bar: pick two versions, see the diff, restore one.
+- A Sources panel: Zotero search and knowledge-base search, with "insert citation" and "attach to
+  this comment".
+- `public/app.js` (about 7,600 lines) is split into native ES modules under `public/js/` before
+  these are added. Browsers load modules directly, so there is still no build step.
+
+## Dependency policy
+
+| Dependency | Why | Status |
+|---|---|---|
+| `katex` | Math rendering (upstream) | Kept |
+| `fflate` | Zip for `.docx`; zero dependencies | Planned, step 5 |
+
+Rules: exact versions in `package-lock.json`, `npm ci` in CI, `npm audit` in CI, and every upgrade
+read before merging. Development-only tools (for example Playwright for screenshots) stay out of
+`package.json`, as upstream already does.
+
+## Work plan
+
+Each step is its own change: tests pass, no behaviour change unless the step says so.
+
+| Step | Change | Status |
+|---|---|---|
+| 1a | Move pure LaTeX and text-diff code to `lib/`; add `tests/lib.test.mjs` | Done (branch `refactor/split-server`) |
+| 1b | Split the stateful server code into `lib/server/*` around a context module | Next |
+| 2 | Introduce the document interface; move LaTeX behind it | |
+| 3 | Split `public/app.js` into ES modules | |
+| 4 | `argo` and `alcf` presets, `tokenCommand` | |
+| 5 | Word support: read, display, tracked-change writes | |
+| 6 | Versions and the compare view | |
+| 7 | Zotero: picker, citation check, cited sources as context | |
+| 8 | Knowledge base v1 (keyword search) | |
+| 9 | Proposal templates (DOE, NSF) on the same review loop | Later |
+
+Steps 4 and 6 do not depend on 2 and 3 and can move earlier if they are wanted sooner.
+
+## Open questions
+
+1. **Upstream.** After step 1b, upstream fixes will not merge cleanly. Proposal: merge upstream
+   until 1b, then port fixes by hand when they matter.
+2. **Argo route.** Which OpenAI-compatible route, and from which machines.
+3. **ALCF token lifetime** and the exact token script to call.
+4. **Word citations.** Is plain "(Author Year)" text acceptable for v1, or are Zotero field codes
+   needed from the start?
+5. **Sharing later.** If others at Argonne use it, packaging (a single `npx` command, or a container
+   on a shared machine) and a name.

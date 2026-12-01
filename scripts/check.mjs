@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Syntax-check every JavaScript file that ships: all *.mjs in the app root,
-// bin/, scripts/ and tests/ (recursively), plus the browser bundle. New files are
+// bin/, lib/, scripts/ and tests/ (recursively), plus the browser bundle. New files are
 // picked up automatically, so none can be forgotten.
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync } from "node:fs";
@@ -23,6 +23,7 @@ function collect(directory, recursive) {
 const files = [
   ...collect(appRoot, false),
   ...collect(path.join(appRoot, "bin"), true),
+  ...collect(path.join(appRoot, "lib"), true),
   ...collect(path.join(appRoot, "scripts"), true),
   ...collect(path.join(appRoot, "tests"), true),
   ...[path.join(appRoot, "public", "app.js")].filter((file) => existsSync(file)),

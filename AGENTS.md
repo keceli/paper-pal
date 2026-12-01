@@ -73,7 +73,14 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 
 | Path | What lives there |
 |---|---|
-| `server.mjs` | The server, about 6,700 lines in one file: LaTeX block parser and display conversion, references and `.bib` reading, outline and structure, review state, comments/proposals/linked changes, chat, prompts, agent queue and process handling, LaTeX compile, undo, security checks, the route table (near the end), SSE, start-up banner. |
+| `server.mjs` | The server, about 7,400 lines: project references and `.bib` file reading, outline and structure, review state, comments/proposals/linked changes, chat, prompts, agent queue and process handling, LaTeX compile, undo, security checks, the route table (near the end), SSE, start-up banner. |
+| `lib/latex/scan.mjs` | Low-level LaTeX scanning: masking comments and verbatim, brace and bracket matching, environment ends. |
+| `lib/latex/display.mjs` | LaTeX to display text: macros, KaTeX macros, text commands, citations, references, captions. |
+| `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |
+| `lib/latex/bib.mjs` | BibTeX entry parsing. |
+| `lib/text-diff.mjs` | Line and word alignment between two versions of a text; edit spans; range mapping. |
+| `lib/util.mjs` | `sha`, `escapeRegExp`, `withoutCarriageReturns`. |
+
 | `public/app.js` | The whole front end, about 6,200 lines of plain DOM code. No framework. `public/index.html`, `public/styles.css`, `public/fonts/` complete it. |
 | `config.mjs` | Loads and validates `.paper-pal.json`; defaults; credential refusal; command and base-URL guards; `isInside`. |
 | `agent-providers.mjs` | `PROVIDER_TABLE` (the single source of truth for backends), availability, child environments, redaction, executable lookup, `buildAgentInvocation`. |
@@ -88,9 +95,13 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `tests/` | `*.test.mjs` suites, `helpers.mjs`, `portable.mjs`, `run.mjs`, `fixtures/fake-agent.mjs`. |
 | `docs/` | User and reference documentation. `docs/api.md` must match the route table. |
 
-`server.mjs` and `public/app.js` are monoliths. Do not split them as a side effect of another
-change. Make the smallest edit that works, next to the related code, and search for an existing
-helper before adding one.
+`lib/` modules are pure: no file system, no server state, no import of `server.mjs`. Imports run one
+way: `util` <- `scan` <- `display` <- `blocks`; `bib` and `text-diff` sit beside them.
+
+`server.mjs` and `public/app.js` are being split into modules step by step; see
+[docs/DESIGN.md](docs/DESIGN.md) for the target layout and order. Do not split them as a side effect
+of another change: a split is its own change, with no behaviour change and the full suite passing.
+Search for an existing helper before adding one.
 
 ## Testing conventions
 

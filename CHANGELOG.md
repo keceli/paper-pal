@@ -9,6 +9,18 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Documentation
 
+- `docs/DESIGN.md`: goals, architecture, document interface, Word, Zotero,
+  knowledge base, Argonne endpoints, dependency policy and work plan for this fork.
+
+### Internal
+
+- Move the pure LaTeX code (scanning, block parsing, display conversion, BibTeX)
+  and the text-alignment code out of `server.mjs` into `lib/latex/*.mjs`,
+  `lib/text-diff.mjs` and `lib/util.mjs`. No change in behaviour. The
+  dependencies run one way: util, scan, display, blocks.
+
+### Documentation
+
 - FAQ entry (both READMEs) and a line in `llms.txt` saying that Paper Pal is not
   Paperpal or one of the other "PaperPal" repositories, and how to find this one.
 

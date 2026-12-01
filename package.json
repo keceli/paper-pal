@@ -36,6 +36,7 @@
     "names.mjs",
     "env.mjs",
     "bin/",
+    "lib/",
     "public/",
     "schemas/",
     "examples/",

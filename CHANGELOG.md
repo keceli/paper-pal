@@ -29,6 +29,11 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
   asking the server object, which is the same number.
 - `tests/lib.test.mjs` now also checks that nothing under `lib/` imports
   `server.mjs` and that no import cycle exists outside one known group.
+- Add a source-format layer (`lib/documents/`). Server modules read, parse
+  and render manuscript files through `formatFor(path)` and
+  `readSourceText` / `writeSource` instead of calling the LaTeX parser and
+  `fs.readFile(..., "utf8")` directly. LaTeX is the only format; no change
+  in behaviour. Allowed source extensions now come from the format list.
 
 ### Documentation
 

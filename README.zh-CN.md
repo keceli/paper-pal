@@ -14,7 +14,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2d6a4f?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/github/actions/workflow/status/claire1217/paper-pal/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/claire1217/paper-pal/actions/workflows/ci.yml)
-[![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-2d6a4f?style=flat-square)](https://nodejs.org)
+[![Node 22.13+](https://img.shields.io/badge/node-%E2%89%A5%2022.13-2d6a4f?style=flat-square)](https://nodejs.org)
 [![Local first](https://img.shields.io/badge/%E6%9C%AC%E5%9C%B0%E4%BC%98%E5%85%88-%E6%97%A0%E9%81%A5%E6%B5%8B-2d6a4f?style=flat-square)](#隐私与安全)
 
 <a href="./README.md">English</a> · <strong>简体中文</strong> &nbsp;|&nbsp; [工作方式](#工作方式) · [快速开始](#快速开始) · [让 AI agent 替你安装](#让你的-ai-agent-替你安装) · [AI 后端](#选择-ai-后端) · [隐私](#隐私与安全) · [常见问题](#常见问题)
@@ -115,7 +115,7 @@ Paper Pal 在浏览器里打开你的 LaTeX 项目，把源码渲染成可读的
 
 ## 快速开始
 
-请克隆到论文仓库之外的任意位置。需要 [Node.js](https://nodejs.org) 20 或更高版本、较新的桌面浏览器，以及 macOS 或 Linux（Windows 见[常见问题](#常见问题)）。`latexmk` 可选：它用于 PDF 面板，并提供 `\ref` 的编号。
+请克隆到论文仓库之外的任意位置。需要 [Node.js](https://nodejs.org) 22.13 或更高版本、较新的桌面浏览器，以及 macOS 或 Linux（Windows 见[常见问题](#常见问题)）。`latexmk` 可选：它用于 PDF 面板，并提供 `\ref` 的编号。
 
 ```bash
 git clone https://github.com/claire1217/paper-pal.git ~/paper-pal && cd ~/paper-pal && npm install

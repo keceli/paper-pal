@@ -14,6 +14,10 @@
     "enabled": true,
     "port": 23119
   },
+  "brief": {
+    "call": ["brief/call"],
+    "work": ["brief/work"]
+  },
   "agent": {
     "enabled": true,
     "provider": "codex",

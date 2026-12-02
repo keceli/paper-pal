@@ -5,7 +5,7 @@ following third-party components. Each stays under its own licence.
 
 ## KaTeX
 
-- Use: renders math in the page. It is the only runtime dependency, installed
+- Use: renders math in the page. Installed
   by `npm install` into `node_modules/katex` (version range `^0.18.1` in
   `package.json`) and served from there under `/vendor/katex/`. It is not
   copied into this repository.
@@ -15,6 +15,23 @@ following third-party components. Each stays under its own licence.
   (`node_modules/katex/dist/fonts`). The KaTeX project publishes them under the
   SIL Open Font License 1.1 (https://github.com/KaTeX/katex-fonts).
 - Source: https://github.com/KaTeX/KaTeX
+
+## fflate
+
+- Use: reads and writes the zip package of Word (`.docx`) files. Installed by
+  `npm install` into `node_modules/fflate` (exact version in `package.json`).
+- Licence: MIT. Copyright (c) Arjun Barrett. Full text:
+  `node_modules/fflate/LICENSE`.
+- Source: https://github.com/101arrowz/fflate
+
+## pdf.js
+
+- Use: reads the text of PDF files in the brief, in a child process. Installed
+  by `npm install` into `node_modules/pdfjs-dist` (exact version in
+  `package.json`). Its optional native canvas package is not installed.
+- Licence: Apache License 2.0. Copyright Mozilla Foundation and contributors.
+  Full text: `node_modules/pdfjs-dist/LICENSE`.
+- Source: https://github.com/mozilla/pdf.js
 
 ## Fonts vendored in `public/fonts/`
 

@@ -30,7 +30,7 @@ npm test          # syntax check + portable smoke test + node:test suite
 npm run demo      # server on a throwaway copy of the sample paper
 ```
 
-You need Node.js 20 or newer. Nothing else: there is no build step, and the
+You need Node.js 22.13 or newer. Nothing else: there is no build step, and the
 tests use a fake agent and local mock API servers, so they need no LaTeX, no
 CLI agent, no key and no network. Linux and macOS are the supported
 development platforms; Windows is experimental.

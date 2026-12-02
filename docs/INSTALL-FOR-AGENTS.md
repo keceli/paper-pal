@@ -51,14 +51,14 @@ backend, run setup again with `--provider <id> [--model <id>] --force`.
 ## Step 1. Prerequisites
 
 ```sh
-node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 20 ? 0 : 1)' && echo "node ok: $(node -v)"
+node -e 'const [a, b] = process.versions.node.split(".").map(Number); process.exit(a > 22 || (a === 22 && b >= 13) ? 0 : 1)' && echo "node ok: $(node -v)"
 git --version
 command -v latexmk || echo "latexmk not found (optional)"
 ```
 
-- Expected: `node ok: v20.x` or newer, and a git version.
-- `node` missing or older than 20: stop. Ask the user to install Node.js 20 or
-  newer (https://nodejs.org). Do not install a system package without asking.
+- Expected: `node ok: v22.13` or newer, and a git version.
+- `node` missing or older than 22.13: stop. Ask the user to install Node.js
+  22.13 or newer (https://nodejs.org). Do not install a system package without asking.
 - `latexmk` missing: not an error. Paper Pal works without PDF compilation.
   Only ask the user to install a TeX distribution (TeX Live, MacTeX, MiKTeX)
   if they answered yes to question 3.
@@ -88,8 +88,9 @@ cd ~/paper-pal
 npm install
 ```
 
-- Expected: `npm install` exits 0 and `node_modules/katex` exists. `katex` is
-  the only runtime dependency, so this takes a few seconds.
+- Expected: `npm install` exits 0 and `node_modules/katex` exists. The three
+  runtime dependencies (`katex`, `fflate`, `pdfjs-dist`) have no dependencies
+  of their own that get installed, so this takes a few seconds.
 - `git clone` fails with `destination path ... already exists`: you skipped
   the check above. Run it now.
 - The clone stays clean: everything you create in it later (`.env`,

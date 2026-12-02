@@ -14,7 +14,7 @@ and nothing is written to your `.tex` files until you click **Accept**.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-2d6a4f?style=flat-square)](LICENSE)
 [![Tests](https://img.shields.io/github/actions/workflow/status/claire1217/paper-pal/ci.yml?branch=main&style=flat-square&label=tests)](https://github.com/claire1217/paper-pal/actions/workflows/ci.yml)
-[![Node 20+](https://img.shields.io/badge/node-%E2%89%A5%2020-2d6a4f?style=flat-square)](https://nodejs.org)
+[![Node 22.13+](https://img.shields.io/badge/node-%E2%89%A5%2022.13-2d6a4f?style=flat-square)](https://nodejs.org)
 [![Local first](https://img.shields.io/badge/local--first-no%20telemetry-2d6a4f?style=flat-square)](#privacy-and-safety)
 
 <strong>English</strong> · <a href="./README.zh-CN.md">简体中文</a> &nbsp;|&nbsp; [How it works](#how-it-works) · [Quick start](#quick-start) · [Agent install](#let-your-ai-agent-install-it) · [Backends](#choose-your-ai-backend) · [Privacy](#privacy-and-safety) · [FAQ](#faq)
@@ -115,7 +115,7 @@ Paper Pal opens your LaTeX project in the browser and shows the source as readab
 
 ## Quick start
 
-Clone it anywhere outside your paper's repository. You need [Node.js](https://nodejs.org) 20 or newer, a current desktop browser, and macOS or Linux (Windows: see the [FAQ](#faq)). `latexmk` is optional: it drives the PDF pane and supplies `\ref` numbers.
+Clone it anywhere outside your paper's repository. You need [Node.js](https://nodejs.org) 22.13 or newer, a current desktop browser, and macOS or Linux (Windows: see the [FAQ](#faq)). `latexmk` is optional: it drives the PDF pane and supplies `\ref` numbers.
 
 ```bash
 git clone https://github.com/claire1217/paper-pal.git ~/paper-pal && cd ~/paper-pal && npm install
@@ -222,10 +222,11 @@ No default model ids ship with Paper Pal, because they go stale; take one from y
   </details>
 - **PDF pane** that recompiles with `latexmk` after accepted changes. Light and dark themes.
 - **Zotero.** The works a passage cites, with their abstracts, go to the agent, which is told not to claim more than they say. A Cite panel searches your library and copies a citation. Needs Zotero with Better BibTeX running; see [Zotero](docs/zotero.md).
+- **The brief.** Put the call and your own papers, earlier proposals and notes (PDF, Word, LaTeX, Markdown, text) in `brief/call` and `brief/work`. Each comment brings the matching passages to the agent, which writes toward the call and claims only what the document or the brief supports. See [the brief](docs/brief.md).
 - **Versions.** Every change Paper Pal makes is kept as a version with its reason, next to versions you save by name and, in a git repository, recent commits. Compare any two as word diffs, or restore one; Undo reverses a restore.
 - **Word documents.** `.docx` files open as prose too; an accepted edit is saved as a Word tracked change, word by word, and Undo restores the exact file. Fields, links, equations and objects are left alone. See [Word documents](docs/word.md).
 
-Reference: [configuration](docs/configuration.md) · [LaTeX support and limits](docs/latex-conventions.md) · [Word documents](docs/word.md) · [Zotero](docs/zotero.md) · [backends](docs/backends.md) · [local HTTP API](docs/api.md) · [changelog](CHANGELOG.md)
+Reference: [configuration](docs/configuration.md) · [LaTeX support and limits](docs/latex-conventions.md) · [Word documents](docs/word.md) · [Zotero](docs/zotero.md) · [the brief](docs/brief.md) · [backends](docs/backends.md) · [local HTTP API](docs/api.md) · [changelog](CHANGELOG.md)
 
 ## FAQ
 

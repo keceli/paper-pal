@@ -120,7 +120,7 @@ and `capabilities: { readRepo }`.
 
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
-| GET | `/api/document?path=` | One parsed file: `source`, `etag`, `blocks` (kind, raw text, display text, offsets, inline `styles`, list and environment hints, review status, `trackedChanges`: one `{ start, end, displayEnd }` per `\chadd`/`\chdel` group, `start`/`end` in the block's raw text), `mathMacros` (the author's macros for KaTeX), `frontMatter`, `references` (labels, citations, unresolved keys), `encoding` (`{ valid: true }`, or `{ valid: false, reason, message }`), `readOnly`; each block has `editable` (`false` when the file is read-only). | `path` must be a `.tex`, `.md` or `.bib` file inside `sourceRoot`. |
+| GET | `/api/document?path=` | One parsed file: `source`, `etag`, `blocks` (kind, raw text, display text, offsets, inline `styles`, list and environment hints, review status, `trackedChanges`: one `{ start, end, displayEnd }` per `\chadd`/`\chdel` group, `start`/`end` in the block's raw text), `mathMacros` (the author's macros for KaTeX), `frontMatter`, `references` (labels, citations, unresolved keys; an unresolved citation has `inZotero: true` when Zotero has the key), `encoding` (`{ valid: true }`, or `{ valid: false, reason, message }`), `readOnly`; each block has `editable` (`false` when the file is read-only). | `path` must be a `.tex`, `.md` or `.bib` file inside `sourceRoot`. |
 | GET | `/api/outline` | Outline compiled from the main file through `\input`/`\include`, with numbering and review progress. | |
 | GET | `/api/structure` | Section tree with source ranges and snapshot hashes. | |
 | GET | `/api/pdf` | The compiled PDF (`pdf` in the configuration). | |

@@ -16,6 +16,12 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
   the library and copies `\cite{key}` (LaTeX) or "(Author, Year)" (Word).
   Config `zotero.enabled`, `zotero.port`; routes `GET /api/zotero/status`,
   `GET /api/zotero/search`. Without Zotero nothing changes.
+- Zotero citations in Word files: the works a commented paragraph cites go to
+  the agent from the data stored in the citation fields, with abstracts from
+  the library when the document has none.
+- The references menu lists cited keys that the `.bib` file does not define,
+  and says when Zotero has them (export them). The document payload marks such
+  keys with `references.unresolved[].inZotero`.
 - Versions. Every write Paper Pal makes is kept as a version of the file with
   its reason, plus versions you save by name and, in a git repository, the
   last 20 commits that touched the file. The Versions panel compares any two

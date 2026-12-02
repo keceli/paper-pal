@@ -5,6 +5,7 @@ import { docxFormat, readDocx } from "../lib/documents/docx.mjs";
 import { blocksOf, formatFor } from "../lib/documents/index.mjs";
 import { parseDocumentXml } from "../lib/docx/paragraphs.mjs";
 import { applyTextAsRevisions } from "../lib/docx/revisions.mjs";
+import { itemKeyFromUri, zoteroCitations } from "../lib/docx/zotero-fields.mjs";
 
 const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 
@@ -59,6 +60,27 @@ describe("Word reading", () => {
     const out = applyTextAsRevisions(xml, "Some noted words.", options);
     assert.equal(parseDocumentXml(out).text, "Some noted words.");
     for (const mark of ['<w:commentRangeStart w:id="3"/>', '<w:commentRangeEnd w:id="3"/>', '<w:commentReference w:id="3"/>']) assert.ok(out.includes(mark), mark);
+  });
+
+  it("collects field instructions over split runs, nested fields and simple fields", () => {
+    const begin = '<w:r><w:fldChar w:fldCharType="begin"/></w:r>';
+    const separate = '<w:r><w:fldChar w:fldCharType="separate"/></w:r>';
+    const end = '<w:r><w:fldChar w:fldCharType="end"/></w:r>';
+    const instr = (text) => `<w:r><w:instrText xml:space="preserve">${text}</w:instrText></w:r>`;
+    const body = p(`${begin}${instr(" ADDIN ZOTERO_ITEM ")}${instr("CSL_CITATION {&quot;a&quot;:1} ")}${separate}${r("(A, 2001)")}${end}${r(" and ")}${begin}${instr("REF x ")}${begin}${instr("PAGE")}${separate}${r("3")}${end}${separate}${r("x")}${end}<w:fldSimple w:instr=" SEQ Figure "><w:r><w:t>1</w:t></w:r></w:fldSimple>`);
+    assert.deepEqual(parseDocumentXml(documentXml(body)).paragraphs[0].fields, ['ADDIN ZOTERO_ITEM CSL_CITATION {"a":1}', "PAGE", "REF x", "SEQ Figure"]);
+  });
+
+  it("reads Zotero citations from field instructions, each item once", () => {
+    const field = (items) => `ADDIN ZOTERO_ITEM CSL_CITATION ${JSON.stringify({ citationID: "c", citationItems: items })}`;
+    const hartwell = { uris: ["http://zotero.org/users/local/ab12CD34/items/HART2009"], itemData: { title: "Urban light" } };
+    const group = { uris: ["http://zotero.org/groups/77/items/GRP00001"] };
+    const citations = zoteroCitations([field([hartwell, group]), "PAGE", field([hartwell]), "ADDIN ZOTERO_ITEM CSL_CITATION {broken"]);
+    assert.deepEqual(citations, [
+      { uri: hartwell.uris[0], itemKey: "HART2009", data: { title: "Urban light" } },
+      { uri: group.uris[0], itemKey: null, data: null },
+    ]);
+    assert.equal(itemKeyFromUri("http://zotero.org/users/12345/items/ABCD1234"), "ABCD1234");
   });
 
   it("finds the main part through the package relationships", () => {

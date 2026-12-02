@@ -3,6 +3,7 @@ import { promises as fs } from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { after, before, describe, it } from "node:test";
+import { strToU8, zipSync } from "fflate";
 import { apiOk, cleanupAll, commentOn, makeProject, startServer, stateDirectory, waitForRequest } from "./helpers.mjs";
 
 // A stand-in for Better BibTeX's JSON-RPC endpoint in the Zotero desktop app.
@@ -35,6 +36,10 @@ function startMockBetterBibtex() {
       if (method === "item.search") {
         const term = String(params[0]).toLowerCase();
         return reply({ result: Object.values(LIBRARY).map((item) => item.search).filter((item) => `${item.title} ${item.citekey}`.toLowerCase().includes(term)) });
+      }
+      if (method === "item.citationkey") {
+        const known = { HART2009: "hartwell2009urban", OKAF2015: "okafor2015light" };
+        return reply({ result: Object.fromEntries(params[0].filter((key) => known[key]).map((key) => [key, known[key]])) });
       }
       if (method === "item.export") {
         const [keys, translator] = params;
@@ -106,6 +111,15 @@ describe("Zotero", () => {
     const task = JSON.parse(await fs.readFile(path.join(project.root, stateDirectory, "runs", created.id, "TASK.json"), "utf8"));
     assert.equal(task.citedSources, null);
   });
+
+  it("marks cited keys missing from the .bib file that Zotero has", async () => {
+    const document = await apiOk(server, "/api/document?path=main.tex");
+    assert.deepEqual(document.references.unresolved, [
+      { type: "citation", key: "hartwell2009urban", inZotero: true },
+      { type: "citation", key: "okafor2015light", inZotero: true },
+      { type: "citation", key: "missing2020" },
+    ]);
+  });
 });
 
 describe("Zotero when it is not running", () => {
@@ -131,5 +145,72 @@ describe("Zotero when it is not running", () => {
     const server = await startServer(project.root);
     assert.deepEqual(await apiOk(server, "/api/zotero/status"), { enabled: false, available: false });
     await cleanupAll();
+  });
+});
+
+// A Word file whose paragraph cites two works with Zotero's Word plugin. The
+// document stores Okafor's abstract but not Hartwell's.
+function wordWithZoteroCitations() {
+  const citation = {
+    citationID: "c1",
+    properties: { formattedCitation: "(Hartwell et al., 2009; Okafor, 2015)" },
+    citationItems: [
+      { id: 1, uris: ["http://zotero.org/users/local/ab12CD34/items/HART2009"], itemData: { id: 1, type: "article-journal", title: "Urban light and dawn song", author: [{ family: "Hartwell" }, { family: "Moss" }, { family: "Ito" }], issued: { "date-parts": [["2009"]] } } },
+      { id: 2, uris: ["http://zotero.org/users/local/ab12CD34/items/OKAF2015"], itemData: { id: 2, type: "article-journal", title: "Light, noise and song", author: [{ family: "Okafor" }], issued: { "date-parts": [["2015"]] }, abstract: "Stored in the document." } },
+    ],
+  };
+  const escape = (text) => text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  const run = (inner) => `<w:r>${inner}</w:r>`;
+  const field = [
+    run('<w:fldChar w:fldCharType="begin"/>'),
+    run(`<w:instrText xml:space="preserve"> ADDIN ZOTERO_ITEM CSL_CITATION ${escape(JSON.stringify(citation))} </w:instrText>`),
+    run('<w:fldChar w:fldCharType="separate"/>'),
+    run("<w:t>(Hartwell et al., 2009; Okafor, 2015)</w:t>"),
+    run('<w:fldChar w:fldCharType="end"/>'),
+  ].join("");
+  const body = `<w:p>${run('<w:t xml:space="preserve">Street lights make birds sing early </w:t>')}${field}${run("<w:t>.</w:t>")}</w:p><w:p>${run("<w:t>No citations here.</w:t>")}</w:p>`;
+  const W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+  return Buffer.from(zipSync({
+    "[Content_Types].xml": strToU8('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'),
+    "_rels/.rels": strToU8('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'),
+    "word/document.xml": strToU8(`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="${W}"><w:body>${body}<w:sectPr/></w:body></w:document>`),
+  }));
+}
+
+describe("Zotero citations in a Word file", () => {
+  let zotero;
+  let project;
+  let server;
+  const taskOf = async (id) => JSON.parse(await fs.readFile(path.join(project.root, stateDirectory, "runs", id, "TASK.json"), "utf8"));
+
+  before(async () => {
+    zotero = await startMockBetterBibtex();
+    project = await makeProject({ files: { "paper.docx": wordWithZoteroCitations() }, setupArgs: ["--main", "paper.docx"], config: { zotero: { port: zotero.port } }, fakeAgent: true });
+    server = await startServer(project.root);
+  });
+  after(async () => {
+    await zotero.close();
+    await cleanupAll();
+  });
+
+  it("gives the agent the cited works, with abstracts from the document or else from the library", async () => {
+    const created = await commentOn(server, "paper.docx", "Street lights make birds sing early", "Tighten this.");
+    await apiOk(server, "/api/request/process", { method: "POST", body: { id: created.id } });
+    await waitForRequest(server, created.id, (request) => request.status === "proposed", "proposal");
+    assert.deepEqual((await taskOf(created.id)).citedSources, [
+      { key: "hartwell2009urban", title: "Urban light and dawn song", authors: "Hartwell et al.", year: "2009", venue: "Ibis", abstract: "Blackbirds near street lights sang earlier. The effect was small." },
+      { key: "okafor2015light", title: "Light, noise and song", authors: "Okafor", year: "2015", venue: "", abstract: "Stored in the document." },
+    ]);
+    const asked = zotero.calls.filter((call) => call.method === "item.citationkey").map((call) => call.params[0]);
+    assert.deepEqual(asked, [["HART2009", "OKAF2015"]]);
+    const exported = zotero.calls.filter((call) => call.method === "item.export").map((call) => call.params[0]);
+    assert.deepEqual(exported, [["hartwell2009urban"]], "only the item without a stored abstract is exported");
+  });
+
+  it("gives none for a paragraph without citations", async () => {
+    const created = await commentOn(server, "paper.docx", "No citations here.", "Tighten this.");
+    await apiOk(server, "/api/request/process", { method: "POST", body: { id: created.id } });
+    await waitForRequest(server, created.id, (request) => request.status === "proposed", "proposal");
+    assert.equal((await taskOf(created.id)).citedSources, null);
   });
 });

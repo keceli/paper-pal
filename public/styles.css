@@ -1058,6 +1058,8 @@ button.reference-item:hover { border-color: var(--line); background: var(--bg-su
 .reference-item > span { color: var(--ink-quiet); font-size: var(--fs-2xs); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .reference-item > strong { overflow: hidden; font-size: var(--fs-sm); font-weight: 500; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
 .reference-item > code { color: var(--ink-quiet); font: var(--fs-2xs)/1.3 var(--font-mono); }
+.reference-missing { border-color: var(--line); }
+.reference-missing > strong { white-space: normal; }
 
 .change-banner {
   position: sticky;

@@ -4,7 +4,7 @@ import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { strToU8, zipSync } from "fflate";
 import { createIndex, passagesOf, search } from "../lib/search.mjs";
-import { apiOk, cleanupAll, commentOn, makeProject, startServer, stateDirectory, waitForRequest } from "./helpers.mjs";
+import { api, apiOk, cleanupAll, commentOn, makeProject, startServer, stateDirectory, waitForRequest } from "./helpers.mjs";
 
 // A minimal PDF with one text line per entry on each page, in Helvetica.
 function simplePdf(pages) {
@@ -135,6 +135,70 @@ describe("project brief", () => {
     assert.match(task.brief.work[0].text, /2 meV\/atom/);
     // The comment mentions neither students nor prior support.
     assert.ok(!task.brief.work.some((passage) => passage.file.endsWith(".docx")));
+  });
+});
+
+// Upload a file the way the Brief panel does: the raw bytes.
+async function upload(server, role, name, bytes, headers = {}) {
+  const response = await fetch(`${server.baseUrl}/api/brief/file?role=${role}&name=${encodeURIComponent(name)}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/octet-stream", "X-Paper-Pal": "1", ...headers },
+    body: bytes,
+  });
+  return { status: response.status, value: await response.json().catch(() => ({})) };
+}
+
+describe("adding and removing brief files", () => {
+  let project;
+  let server;
+
+  before(async () => {
+    project = await makeProject({ files: { "main.tex": MAIN }, fakeAgent: true });
+    server = await startServer(project.root);
+  });
+  after(cleanupAll);
+
+  it("copies an uploaded PDF into the role's folder, reads it, and never overwrites a file", async () => {
+    const pdf = simplePdf([["Review criteria: data management plan."]]);
+    const first = await upload(server, "call", "solicitation.pdf", pdf);
+    assert.equal(first.status, 201);
+    assert.deepEqual(first.value, { role: "call", path: "brief/call/solicitation.pdf" });
+    const second = await upload(server, "call", "solicitation.pdf", pdf);
+    assert.equal(second.value.path, "brief/call/solicitation (2).pdf");
+    assert.deepEqual(await fs.readFile(path.join(project.root, "brief/call/solicitation.pdf")), pdf);
+    const { files } = await apiOk(server, "/api/brief");
+    assert.deepEqual(files.map((file) => [file.role, file.path, file.pages, file.error]), [
+      ["call", "brief/call/solicitation (2).pdf", 1, null],
+      ["call", "brief/call/solicitation.pdf", 1, null],
+    ]);
+  });
+
+  it("keeps only the last part of a name, so an upload cannot leave the brief folder", async () => {
+    const result = await upload(server, "work", "../../../escape.md", Buffer.from("notes"));
+    assert.equal(result.value.path, "brief/work/escape.md");
+    await assert.rejects(fs.stat(path.join(project.root, "..", "escape.md")));
+  });
+
+  it("refuses unknown types, roles, empty files, and requests from other sites", async () => {
+    assert.equal((await upload(server, "work", "tool.exe", Buffer.from("x"))).status, 415);
+    assert.equal((await upload(server, "budget", "notes.md", Buffer.from("x"))).status, 400);
+    assert.equal((await upload(server, "work", "empty.md", Buffer.alloc(0))).status, 400);
+    assert.equal((await upload(server, "work", "notes.md", Buffer.from("x"), { "Content-Type": "text/plain" })).status, 415);
+    assert.equal((await upload(server, "work", "notes.md", Buffer.from("x"), { Origin: "https://example.com" })).status, 403);
+    // Only this route takes raw bytes.
+    const response = await fetch(`${server.baseUrl}/api/save`, { method: "POST", headers: { "Content-Type": "application/octet-stream", "X-Paper-Pal": "1" }, body: "x" });
+    assert.equal(response.status, 415);
+  });
+
+  it("moves a removed file to the state folder instead of deleting it", async () => {
+    await upload(server, "work", "old-notes.md", Buffer.from("Old notes."));
+    assert.deepEqual(await apiOk(server, "/api/brief/remove", { method: "POST", body: { path: "brief/work/old-notes.md" } }), { removed: "brief/work/old-notes.md" });
+    await assert.rejects(fs.stat(path.join(project.root, "brief/work/old-notes.md")));
+    const kept = await fs.readdir(path.join(project.root, stateDirectory, "brief-removed"));
+    assert.ok(kept.some((name) => name.endsWith(" old-notes.md")));
+    // Only brief files can be removed.
+    const refused = await api(server, "/api/brief/remove", { method: "POST", body: { path: "main.tex" } });
+    assert.equal(refused.status, 404);
   });
 });
 

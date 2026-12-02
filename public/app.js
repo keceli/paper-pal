@@ -67,6 +67,10 @@ const dom = {
   citeForm: document.querySelector("#cite-form"),
   citeQuery: document.querySelector("#cite-query"),
   citeResults: document.querySelector("#cite-results"),
+  openBrief: document.querySelector("#open-brief"),
+  briefPanel: document.querySelector("#brief-panel"),
+  closeBrief: document.querySelector("#close-brief"),
+  briefInput: document.querySelector("#brief-input"),
   paperSwitcher: document.querySelector("#paper-switcher"),
   paperPreviewContent: document.querySelector("#paper-preview-content"),
   paperPreviewEyebrow: document.querySelector("#paper-preview-eyebrow"),
@@ -2586,6 +2590,7 @@ function fillVersionSelect(select, versions, preferred, currentEtag) {
 async function openVersions() {
   if (!state.document) return;
   if (!dom.citePanel.hidden) closeCite();
+  if (!dom.briefPanel.hidden) closeBrief();
   state.versionsFocus = document.activeElement;
   dom.versionsPanel.hidden = false;
   dom.openVersions.setAttribute("aria-pressed", "true");
@@ -2700,6 +2705,7 @@ function citationText(item) {
 
 async function openCite() {
   if (!dom.versionsPanel.hidden) closeVersions();
+  if (!dom.briefPanel.hidden) closeBrief();
   state.citeFocus = document.activeElement;
   dom.citePanel.hidden = false;
   dom.openCite.setAttribute("aria-pressed", "true");
@@ -2766,6 +2772,121 @@ async function searchCitations() {
   } catch (error) {
     if (ticket === state.citeTicket) citeMessage(error.message);
   }
+}
+
+// Brief: the call and the author's own work (lib/server/brief.mjs). Files are
+// copied into the project's brief folders; Remove moves one out to
+// .paper-pal/brief-removed/.
+async function openBrief() {
+  if (!dom.versionsPanel.hidden) closeVersions();
+  if (!dom.citePanel.hidden) closeCite();
+  state.briefFocus = document.activeElement;
+  dom.briefPanel.hidden = false;
+  dom.openBrief.setAttribute("aria-pressed", "true");
+  requestAnimationFrame(() => dom.closeBrief.focus({ preventScroll: true }));
+  await refreshBrief();
+}
+
+function closeBrief() {
+  dom.briefPanel.hidden = true;
+  dom.openBrief.setAttribute("aria-pressed", "false");
+  if (state.briefFocus instanceof HTMLElement) state.briefFocus.focus({ preventScroll: true });
+  state.briefFocus = null;
+}
+
+function briefFileSummary(file) {
+  if (file.error) return file.error;
+  const kind = file.path.split(".").pop().toUpperCase();
+  if (!file.characters) return `${kind}, no text found`;
+  const words = Math.round(file.characters / 6);
+  const size = words >= 1000 ? `about ${Math.round(words / 1000)}k words` : `about ${words} words`;
+  return kind === "PDF" ? `PDF, ${file.pages} page${file.pages === 1 ? "" : "s"}, ${size}` : `${kind}, ${size}`;
+}
+
+function renderBriefList(role, files, roots) {
+  const list = document.querySelector(`#brief-${role}`);
+  const mine = files.filter((file) => file.role === role);
+  if (!mine.length) {
+    const empty = document.createElement("li");
+    empty.className = "brief-empty";
+    const folder = roots.find((root) => root.role === role)?.path;
+    empty.textContent = folder ? `Nothing yet. Add files, or put them in ${folder}/.` : "Nothing yet.";
+    list.replaceChildren(empty);
+    return;
+  }
+  list.replaceChildren(...mine.map((file) => {
+    const item = document.createElement("li");
+    if (file.error) item.classList.add("brief-error");
+    const text = document.createElement("div");
+    const name = document.createElement("strong");
+    name.textContent = file.path.split("/").pop();
+    name.title = file.path;
+    const detail = document.createElement("span");
+    detail.textContent = briefFileSummary(file);
+    text.append(name, detail);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "icon-button";
+    remove.textContent = "×";
+    remove.title = "Take this file out of the brief";
+    remove.setAttribute("aria-label", `Remove ${name.textContent} from the brief`);
+    remove.addEventListener("click", () => void removeBriefFile(file.path));
+    item.append(text, remove);
+    return item;
+  }));
+}
+
+async function refreshBrief() {
+  const ticket = (state.briefTicket = (state.briefTicket || 0) + 1);
+  for (const role of ["call", "work"]) {
+    const reading = document.createElement("li");
+    reading.className = "brief-empty";
+    reading.textContent = "Reading…";
+    const list = document.querySelector(`#brief-${role}`);
+    if (!list.children.length) list.replaceChildren(reading);
+  }
+  try {
+    const brief = await api("/api/brief");
+    if (ticket !== state.briefTicket) return;
+    for (const role of ["call", "work"]) renderBriefList(role, brief.files, brief.roots);
+  } catch (error) {
+    if (ticket === state.briefTicket) showToast(error.message, 5000);
+  }
+}
+
+async function addBriefFiles(role, files) {
+  const list = [...(files || [])];
+  if (!list.length) return;
+  let added = 0;
+  for (const file of list) {
+    showToast(`Adding ${file.name}…`, 60000);
+    try {
+      await api(`/api/brief/file?role=${encodeURIComponent(role)}&name=${encodeURIComponent(file.name)}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/octet-stream" },
+        body: file,
+      });
+      added += 1;
+    } catch (error) {
+      showToast(`${file.name}: ${error.message}`, 6000);
+      await refreshBrief();
+      return;
+    }
+  }
+  showToast(added === 1 ? `Added ${list[0].name}.` : `Added ${added} files.`);
+  await refreshBrief();
+}
+
+async function removeBriefFile(filePath) {
+  const name = filePath.split("/").pop();
+  if (!window.confirm(`Take ${name} out of the brief? It is moved to .paper-pal/brief-removed/, not deleted.`)) return;
+  try {
+    await api("/api/brief/remove", { method: "POST", body: JSON.stringify({ path: filePath }) });
+    showToast(`Removed ${name}.`);
+  } catch (error) {
+    showToast(error.message, 5000);
+  }
+  await refreshBrief();
 }
 
 function renderReferenceList(query = "") {
@@ -7590,6 +7711,7 @@ document.addEventListener("keydown", (event) => {
   } else if (!dom.paperPreview.hidden) closePaperPreview();
   else if (!dom.versionsPanel.hidden) closeVersions();
   else if (!dom.citePanel.hidden) closeCite();
+  else if (!dom.briefPanel.hidden) closeBrief();
   else if (dom.referenceManager.open) dom.referenceManager.open = false;
   else if (!dom.codexChat.hidden && !dom.codexChatList.hidden) setChatListOpen(false);
   else if (!dom.codexChat.hidden) closeCodexChat();
@@ -7783,6 +7905,33 @@ dom.restoreVersion.addEventListener("click", restoreSelectedVersion);
 dom.saveVersionForm.addEventListener("submit", saveNamedVersion);
 dom.openCite.addEventListener("click", () => (dom.citePanel.hidden ? openCite() : closeCite()));
 dom.closeCite.addEventListener("click", closeCite);
+dom.openBrief.addEventListener("click", () => (dom.briefPanel.hidden ? openBrief() : closeBrief()));
+dom.closeBrief.addEventListener("click", closeBrief);
+for (const button of dom.briefPanel.querySelectorAll("[data-add-brief]")) {
+  button.addEventListener("click", () => {
+    dom.briefInput.dataset.role = button.dataset.addBrief;
+    dom.briefInput.click();
+  });
+}
+dom.briefInput.addEventListener("change", () => {
+  const files = [...dom.briefInput.files];
+  dom.briefInput.value = "";
+  void addBriefFiles(dom.briefInput.dataset.role || "work", files);
+});
+// Files can also be dropped on either list.
+for (const section of dom.briefPanel.querySelectorAll(".brief-role")) {
+  section.addEventListener("dragover", (event) => {
+    if (![...(event.dataTransfer?.types || [])].includes("Files")) return;
+    event.preventDefault();
+    section.classList.add("drop-target");
+  });
+  section.addEventListener("dragleave", () => section.classList.remove("drop-target"));
+  section.addEventListener("drop", (event) => {
+    event.preventDefault();
+    section.classList.remove("drop-target");
+    void addBriefFiles(section.dataset.role, event.dataTransfer?.files);
+  });
+}
 dom.citeForm.addEventListener("submit", (event) => {
   event.preventDefault();
   clearTimeout(state.citeTimer);

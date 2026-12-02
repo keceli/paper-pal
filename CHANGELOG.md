@@ -17,6 +17,11 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
   Config `brief.call`, `brief.work`; route `GET /api/brief`. PDFs are read by
   pdf.js (`pdfjs-dist`, new dependency) in a child process with a one-minute
   limit and a memory cap.
+- A Brief panel: lists the call and work files with page counts or the reason
+  a file could not be read, adds files (button or drag and drop) and takes
+  them out again (moved to `.paper-pal/brief-removed/`). Routes
+  `PUT /api/brief/file` (raw bytes, `application/octet-stream`, the one
+  non-JSON body) and `POST /api/brief/remove`.
 
 - Zotero, through the Zotero app and Better BibTeX on this computer (only
   `127.0.0.1`). The works a commented paragraph cites go to the agent with
@@ -50,6 +55,9 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Changed
 
+- The review actions above the document show icons only when the editor is
+  narrower than about 1,050 px; before, Cite and the references menu were cut
+  off on a 1280 px screen.
 - Node.js 22.13 or newer is required (was 20, which reached end of life in
   April 2026); pdf.js needs it. CI runs on Node 22 and 24.
 - fflate 0.8.3 (fixes an infinite loop on malformed ZIP64 archives,

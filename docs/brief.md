@@ -7,7 +7,13 @@ and to state no result that the document or the brief does not support.
 
 ## Setting up
 
-Put the files in two folders inside the project:
+Click **Brief** above the document. The panel has two lists, **Call** and **Your work**. Use **Add
+files** on either one, or drop files on it. Paper Pal copies each file into the project's brief
+folder, reads it, and shows its page count, or the reason it could not read it. **×** takes a file
+out of the brief; it is moved to `.paper-pal/brief-removed/`, not deleted.
+
+The panel keeps the files in two folders inside the project, and you can also put files there
+yourself:
 
 ```text
 my-proposal/
@@ -17,7 +23,7 @@ my-proposal/
     work/     your papers, earlier proposals, notes, results
 ```
 
-That is all. Files are read as they are added or changed. To use other folders, or single files,
+Files are read as they are added or changed. To use other folders, or single files,
 set `brief` in `.paper-pal.json`:
 
 ```json
@@ -31,9 +37,9 @@ Paths are relative to the project and must stay inside it. Folders are read four
 200 files at most. Files in the brief are left out of the document list, so an earlier proposal in
 `brief/work` does not open as a document to edit.
 
-Readable files: `.pdf`, `.docx`, `.tex`, `.md` and `.txt`. To check what was read, open
-`http://127.0.0.1:4317/api/brief`: every file with its page count, characters of text, and the
-reason when it could not be read.
+Readable files: `.pdf`, `.docx`, `.tex`, `.md` and `.txt`, up to 50 MB each. **Add files** puts
+files into the first folder listed for that role; if a role lists only files, add to it by editing
+`.paper-pal.json`.
 
 ## How passages are chosen
 

@@ -5,7 +5,7 @@
 //
 // Exit codes: 0 ok · 2 usage · 3 project not found · 4 no main .tex found ·
 //             5 several candidates (listed) · 6 configuration already exists
-import { existsSync, promises as fs, readdirSync, realpathSync } from "node:fs";
+import { existsSync, promises as fs, readdirSync, realpathSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -13,7 +13,7 @@ import {
 } from "../agent-providers.mjs";
 import { isInside } from "../config.mjs";
 import { loadEnvFile } from "../env.mjs";
-import { APP_NAME, CONFIG_NAME, LEGACY_CONFIG_NAME, LOCAL_POINTER_NAME, STATE_DIR_NAME, resolveStateDir } from "../names.mjs";
+import { APP_NAME, CONFIG_NAME, LEGACY_CONFIG_NAME, LOCAL_POINTER_NAME, STATE_DIR_NAME, localDir, resolveStateDir } from "../names.mjs";
 
 const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -97,8 +97,14 @@ if (positionals.length > 1) fail(EXIT.usage, "usage", `Expected one project dire
 
 loadEnvFile(appRoot);
 
-const projectValue = values["--repo"] || positionals[0];
+let projectValue = values["--repo"] || positionals[0];
 if (!projectValue) fail(EXIT.usage, "usage", "No project directory given.");
+// Given the manuscript itself, the project is its folder and the file is the
+// entry point.
+if (!values["--main"] && /[.](docx|tex|md)$/i.test(projectValue) && statSync(path.resolve(projectValue), { throwIfNoEntry: false })?.isFile()) {
+  values["--main"] = path.basename(projectValue);
+  projectValue = path.dirname(path.resolve(projectValue));
+}
 const repoRoot = path.resolve(projectValue);
 let projectStat = null;
 try {
@@ -285,7 +291,8 @@ await fs.mkdir(stateRoot, { recursive: true });
 await fs.writeFile(path.join(stateRoot, ".gitignore"), "*\n", "utf8");
 const remembered = !flags.has("--no-remember");
 if (remembered) {
-  await fs.writeFile(path.join(appRoot, LOCAL_POINTER_NAME), `${JSON.stringify({ repo: repoRoot }, null, 2)}\n`, "utf8");
+  await fs.mkdir(localDir(appRoot), { recursive: true });
+  await fs.writeFile(path.join(localDir(appRoot), LOCAL_POINTER_NAME), `${JSON.stringify({ repo: repoRoot }, null, 2)}\n`, "utf8");
 }
 
 const providerState = describeProvider(chosenProvider, config);

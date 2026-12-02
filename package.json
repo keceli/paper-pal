@@ -44,6 +44,8 @@
     "scripts/doctor.mjs",
     "scripts/demo.mjs",
     "scripts/reanchor-confirmations.mjs",
+    "scripts/start.mjs",
+    "scripts/launcher.mjs",
     "docs/*.md",
     "README.md",
     "README.zh-CN.md",
@@ -63,7 +65,7 @@
   "scripts": {
     "setup": "node scripts/setup.mjs",
     "doctor": "node scripts/doctor.mjs",
-    "start": "node server.mjs",
+    "start": "node scripts/start.mjs",
     "dev": "node --watch server.mjs",
     "demo": "node scripts/demo.mjs",
     "check": "node scripts/check.mjs",

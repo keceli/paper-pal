@@ -21,6 +21,8 @@ export const LEGACY_STATE_DIR_NAME = ".draft-review";
 // App-local pointer to the project remembered by setup.
 export const LOCAL_POINTER_NAME = "paper-pal.local.json";
 export const LEGACY_LOCAL_POINTER_NAME = "review.local.json";
+// App-local list of recently opened documents, for the start screen.
+export const RECENT_NAME = "paper-pal.recent.json";
 // Prefix of every temporary file and directory.
 export const TEMP_PREFIX = "paper-pal-";
 
@@ -32,7 +34,17 @@ export const ENV = {
   customKey: "PAPER_PAL_API_KEY",
   allowCustomLatex: "PAPER_PAL_ALLOW_CUSTOM_LATEX",
   allowCustomCommands: "PAPER_PAL_ALLOW_CUSTOM_COMMANDS",
+  // Folder for the remembered-project pointer and the recent list (default:
+  // the app folder). Tests point it at a temporary folder.
+  localDir: "PAPER_PAL_LOCAL_DIR",
+  // Set by `npm start` (scripts/start.mjs) for the processes it supervises.
+  supervised: "PAPER_PAL_SUPERVISED",
 };
+
+/** Folder holding paper-pal.local.json and paper-pal.recent.json. */
+export function localDir(appRoot = APP_ROOT, env = process.env) {
+  return env[ENV.localDir] ? path.resolve(env[ENV.localDir]) : appRoot;
+}
 
 /** Path of the project configuration: the new name, else the old one if only that exists. */
 export function resolveConfigPath(repoRoot) {
@@ -53,7 +65,7 @@ export function resolveStateDir(repoRoot) {
 /** Remembered-project pointer in the app checkout, or null when there is none. */
 export function resolveLocalPointer(appRoot = APP_ROOT) {
   for (const name of [LOCAL_POINTER_NAME, LEGACY_LOCAL_POINTER_NAME]) {
-    const target = path.join(appRoot, name);
+    const target = path.join(localDir(appRoot), name);
     if (existsSync(target)) return target;
   }
   return null;

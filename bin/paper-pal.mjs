@@ -10,7 +10,7 @@ const appRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
 const commands = {
   setup: "scripts/setup.mjs",
   doctor: "scripts/doctor.mjs",
-  start: "server.mjs",
+  start: "scripts/start.mjs",
   demo: "scripts/demo.mjs",
 };
 const usage = [
@@ -18,7 +18,7 @@ const usage = [
   "",
   "  setup <project-dir> [options]   Write .paper-pal.json for a LaTeX project (never prompts; --help for flags)",
   "  doctor [--json] [--ping]        Check Node, LaTeX, the project and the agent providers",
-  "  start [--repo dir] [--port n] [--open]   Start the local server",
+  "  start [--repo dir] [--port n] [--open]   Start Paper Pal (the start screen when no document is set up)",
   "  demo [--port n] [--open]        Run on a throwaway copy of the bundled sample paper",
   "",
   "  paper-pal --version | --help",

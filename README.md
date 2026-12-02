@@ -119,9 +119,13 @@ Clone it anywhere outside your paper's repository. You need [Node.js](https://no
 
 ```bash
 git clone https://github.com/claire1217/paper-pal.git ~/paper-pal && cd ~/paper-pal && npm install
-npm run setup -- /path/to/your/paper      # finds your main .tex, writes .paper-pal.json
-npm start                                 # then open http://127.0.0.1:4317
+npm start -- --open                       # opens http://127.0.0.1:4317
 ```
+
+The start screen asks for a document (the system's file dialog, or a pasted path) and the agent to
+use, sets up the document's folder, and opens it. Next time `npm start` opens the same document;
+**Open…** at the top of the page goes back to the start screen. To set a folder up from the
+terminal instead: `npm run setup -- /path/to/your/paper`.
 
 No paper at hand? `npm run demo -- --open` serves a throwaway copy of the sample paper at the same address and deletes it when you stop. It needs no LaTeX, no AI backend and no key.
 
@@ -131,7 +135,7 @@ No paper at hand? `npm run demo -- --open` serves a throwaway copy of the sample
 <summary>Updating, switching papers, uninstalling</summary>
 
 - **Update:** `git pull && npm install` in the Paper Pal folder.
-- **Another paper:** run `npm run setup -- /path/to/other/paper` once, or start on it directly with `npm start -- --repo /path/to/other/paper`. Another port: `npm start -- --port 4400`.
+- **Another paper:** **Open…** at the top of the page, or start on it directly with `npm start -- --repo /path/to/other/paper`. Another port: `npm start -- --port 4400`.
 - **Uninstall:** delete the Paper Pal folder. In each paper, `.paper-pal.json` (settings, no secrets) and `.paper-pal/` (your comments and chats) can be deleted too. Nothing is installed elsewhere.
 
 </details>

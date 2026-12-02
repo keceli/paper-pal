@@ -62,6 +62,7 @@ npm test               # check + portable + suite; must pass before every PR
 npm run check          # node --check on every shipped .mjs and public/app.js
 npm run test:portable  # end-to-end smoke test in one plain script
 npm run test:suite     # all tests/*.test.mjs; filter: node tests/run.mjs parser
+npm start              # scripts/start.mjs: the remembered project, else the start screen
 npm run demo           # server on a throwaway copy of examples/sample-paper
 npm run dev            # node --watch server.mjs (needs a configured project)
 npm run setup -- <paper-dir> [--json]   # writes <paper>/.paper-pal.json, never prompts
@@ -113,7 +114,8 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `names.mjs` | Every on-disk and environment name, plus the pre-rename fallbacks. |
 | `env.mjs` | `.env` parser and loader (app folder only). |
 | `schemas/` | JSON Schemas of the four agent outputs. |
-| `scripts/` | `setup`, `doctor`, `demo`, `check`, `reanchor-confirmations`, `screenshots`, `readme-animation`. |
+| `scripts/` | `setup`, `doctor`, `start`, `launcher`, `demo`, `check`, `reanchor-confirmations`, `screenshots`, `readme-animation`. |
+| `scripts/start.mjs` | `npm start`: runs `server.mjs` on the remembered project, or `scripts/launcher.mjs` (the start screen, `public/start.html` and `start.js`) when there is none, and switches between them on exit codes 76 (opened) and 75 (switch). |
 | `bin/paper-pal.mjs` | `paper-pal <setup\|doctor\|start\|demo>` dispatcher. |
 | `examples/sample-paper/` | Fictional manuscript used by the demo, the tests and the screenshots. |
 | `tests/` | `*.test.mjs` suites, `helpers.mjs`, `portable.mjs`, `run.mjs`, `fixtures/fake-agent.mjs`. |

@@ -5,7 +5,7 @@ import {
   CLI_PROVIDERS, PROVIDER_TABLE, invalidClaudeTools, isLoopbackUrl, nonReadOnlyClaudeTools,
 } from "./agent-providers.mjs";
 import {
-  APP_NAME, CONFIG_NAME, ENV, resolveConfigPath, resolveLocalPointer, truthyEnv,
+  APP_NAME, CONFIG_NAME, ENV, RECENT_NAME, localDir, resolveConfigPath, resolveLocalPointer, truthyEnv,
 } from "./names.mjs";
 
 // "--name value" or "--name=value"; the first occurrence wins. A missing value,
@@ -80,6 +80,29 @@ function portSetting(value) {
   const port = Number(value);
   if (!Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Invalid port "${value}". Use a number between 0 and 65535.`);
   return port;
+}
+
+// Recently opened documents (absolute paths), newest first, for the start
+// screen. Kept next to the remembered-project pointer; best effort.
+export async function readRecentDocuments(appRoot) {
+  try {
+    const value = JSON.parse(await fs.readFile(path.join(localDir(appRoot), RECENT_NAME), "utf8"));
+    return Array.isArray(value?.documents) ? value.documents.filter((item) => typeof item?.path === "string") : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function recordRecentDocument(appRoot, documentPath, limit = 12) {
+  const documents = [{ path: documentPath, openedAt: new Date().toISOString() }, ...(await readRecentDocuments(appRoot)).filter((item) => item.path !== documentPath)].slice(0, limit);
+  await fs.mkdir(localDir(appRoot), { recursive: true });
+  await fs.writeFile(path.join(localDir(appRoot), RECENT_NAME), `${JSON.stringify({ documents }, null, 2)}\n`, "utf8");
+}
+
+// The port from --port or PAPER_PAL_PORT, for the start screen (which runs
+// before there is a configuration to load).
+export function portFromArguments(argv = process.argv.slice(2), env = process.env) {
+  return portSetting(readArg(argv, "--port") ?? env[ENV.port]);
 }
 
 // A timeout must be a delay setTimeout honours (1 ms to about 24.8 days):

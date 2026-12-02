@@ -26,7 +26,7 @@ const files = [
   ...collect(path.join(appRoot, "lib"), true),
   ...collect(path.join(appRoot, "scripts"), true),
   ...collect(path.join(appRoot, "tests"), true),
-  ...[path.join(appRoot, "public", "app.js")].filter((file) => existsSync(file)),
+  ...["app.js", "start.js"].map((name) => path.join(appRoot, "public", name)).filter((file) => existsSync(file)),
 ].sort();
 
 let failed = 0;

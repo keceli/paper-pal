@@ -80,6 +80,8 @@ ships no model ids.
 | `ui.hiddenDocuments` | `[]` | Relative paths left out of the file list. |
 | `zotero.enabled` | `true` | Use the Zotero app on this computer, through Better BibTeX: cited sources for the agent and the Cite panel. See [Zotero](zotero.md). |
 | `zotero.port` | `23119` | Port of the Zotero app. The host is always `127.0.0.1`. |
+| `brief.call` | `["brief/call"]` | Files or folders, relative to the project, with the call or requirements the document answers to. Read only. See [The brief](brief.md). |
+| `brief.work` | `["brief/work"]` | Files or folders with the author's own papers, earlier proposals and notes. Read only. |
 | `approvedDocuments` | `[]` | Relative paths of files whose blocks start as "confirmed" instead of "draft". |
 
 ### `latex`

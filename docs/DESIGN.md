@@ -205,8 +205,15 @@ The knowledge base is what the agent may cite or rely on beyond the manuscript.
 - **Use in prompts:** for a request, the top passages go to the agent with their source keys. The
   prompt tells it to cite only from these passages and to say "[no source]" otherwise. Findings
   without a source are flagged in the review view.
-- **PDF text:** read from Zotero's full-text index first. Extracting PDFs in-house is out of scope
-  for v1, because it would need a large dependency.
+- **PDF text:** pdf.js (`pdfjs-dist`), in a child process with a time limit and memory cap
+  (`lib/server/pdf-text.mjs`). Chosen over Zotero's full-text index so that a call or a paper works
+  without Zotero.
+- **Done (step 8a, the brief):** `brief.call` and `brief.work` folders; PDF, Word, LaTeX, Markdown and
+  text; passages of about 1,200 characters, BM25 (`lib/search.mjs`), cached text in
+  `.paper-pal/brief/`; the top 3 call and top 5 work passages go to every agent run as `task.brief`.
+  See [brief.md](brief.md).
+- **Next:** "Review against the call": the whole call next to the whole document, findings as
+  comments on the passages they concern. Then a Zotero collection as a third source.
 
 ## Interface changes
 
@@ -222,7 +229,8 @@ The knowledge base is what the agent may cite or rely on beyond the manuscript.
 | Dependency | Why | Status |
 |---|---|---|
 | `katex` | Math rendering (upstream) | Kept |
-| `fflate` | Zip for `.docx`; zero dependencies | Added in step 5 (0.8.2, exact) |
+| `fflate` | Zip for `.docx`; zero dependencies | Added in step 5 (exact; 0.8.3 fixes a ZIP64 loop) |
+| `pdfjs-dist` | PDF text for the brief; Mozilla's pdf.js | Added in step 8a (exact). Its optional native canvas package is not installed (`.npmrc`: `omit=optional`); text extraction does not use it. Needs Node 22.13, so the minimum moved from 20. |
 
 Rules: exact versions in `package-lock.json`, `npm ci` in CI, `npm audit` in CI, and every upgrade
 read before merging. Development-only tools (for example Playwright for screenshots) stay out of
@@ -242,7 +250,7 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 | 5 | Word support: read, display, tracked-change writes | Done |
 | 6 | Versions and the compare view | Done |
 | 7 | Zotero: picker, citation check, cited sources as context | Done: cited sources (LaTeX and Word), Cite panel, missing-citation list |
-| 8 | Knowledge base v1 (keyword search) | |
+| 8 | Knowledge base v1 (keyword search) | 8a done: the brief (call and own work, PDF reader); review against the call next |
 | 9 | Proposal templates (DOE, NSF) on the same review loop | Later |
 
 Steps 4 and 6 do not depend on 2 and 3 and can move earlier if they are wanted sooner.

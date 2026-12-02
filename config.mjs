@@ -407,6 +407,15 @@ export async function loadReviewConfig({ appRoot, argv = process.argv.slice(2), 
   const zoteroPort = raw.zotero?.port === undefined || raw.zotero?.port === null ? 23119 : Number(raw.zotero.port);
   if (!Number.isInteger(zoteroPort) || zoteroPort < 1 || zoteroPort > 65535) throw new Error("zotero.port must be a port number from 1 to 65535.");
   const zotero = { enabled: raw.zotero?.enabled !== false, port: zoteroPort };
+  // The project brief (lib/server/brief.mjs): files or folders inside the
+  // project that the agent gets passages from. Read only.
+  const briefPaths = (value, fallback, name) => value === undefined || value === null
+    ? fallback
+    : (Array.isArray(value) ? value : [value]).map((item) => relativeSetting(item, name));
+  const brief = {
+    call: briefPaths(raw.brief?.call, ["brief/call"], "brief.call[]"),
+    work: briefPaths(raw.brief?.work, ["brief/work"], "brief.work[]"),
+  };
   const config = {
     title: String(raw.title || path.basename(repoRoot) || APP_NAME),
     projectLabel: String(raw.projectLabel || "Local manuscript"),
@@ -420,6 +429,7 @@ export async function loadReviewConfig({ appRoot, argv = process.argv.slice(2), 
     agent,
     ui,
     zotero,
+    brief,
     approvedDocuments: Array.isArray(raw.approvedDocuments) ? raw.approvedDocuments.map(String) : [],
   };
 

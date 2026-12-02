@@ -10,7 +10,7 @@
 
 ## Checklist
 
-- [ ] `npm test` passes (Node 20 or 22).
+- [ ] `npm test` passes (Node 22 or 24).
 - [ ] A bug fix has a test that fails without it.
 - [ ] No invariant in `AGENTS.md` is weakened: only explicit author actions write source; writes stay inside `sourceRoot`; loopback bind, Host and Origin checks unchanged; keys only from the environment and never in logs, argv or project files; no third-party requests from the page.
 - [ ] No new runtime dependency and no build step (or: discussed in issue #___).

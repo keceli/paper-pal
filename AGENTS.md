@@ -3,7 +3,7 @@
 ## If you are an AI agent installing Paper Pal for a user
 
 1. Ask the user: the paper folder, the AI backend (an installed CLI, or an API provider plus a model id), and whether to compile PDFs. Never guess a model id.
-2. `git clone https://github.com/claire1217/paper-pal.git ~/paper-pal && cd ~/paper-pal && npm install` (Node 20 or newer; not inside the paper's repository).
+2. `git clone https://github.com/claire1217/paper-pal.git ~/paper-pal && cd ~/paper-pal && npm install` (Node 22.13 or newer; not inside the paper's repository).
 3. API providers only: `cp .env.example .env`, then the **user** pastes the key into `.env`. Never echo, log or commit a key.
 4. `npm run --silent setup -- "<paper>" --json`, then `npm run --silent doctor -- --json`. Both never prompt and have documented exit codes.
 5. Start with `npm start`, then verify with `curl -s http://127.0.0.1:4317/api/health`.
@@ -16,13 +16,13 @@ The rest of this file is for agents (and people) changing the code.
 
 ## Project overview
 
-Paper Pal is a local, review-first writing workspace for LaTeX manuscripts and Word documents. A Node (>= 20)
+Paper Pal is a local, review-first writing workspace for LaTeX manuscripts and Word documents. A Node (>= 22.13)
 HTTP server with no framework listens on `127.0.0.1:4317`, parses `.tex` files into blocks and
 serves a single-page app that shows them as prose. The author selects a passage and comments.
 An agent backend (Codex CLI, Claude Code CLI, or an HTTP API through `api-adapter.mjs`) returns
 a proposal. The page shows a diff. The source file is written only when the author accepts.
 
-- Runtime dependencies: `katex`, and `fflate` for Word files. No bundler, no transpiler, no build step. `public/` is served as is.
+- Runtime dependencies: `katex`, `fflate` for Word files, and `pdfjs-dist` for reading PDFs in the brief (its optional native canvas package is not installed: `.npmrc` sets `omit=optional`). No bundler, no transpiler, no build step. `public/` is served as is.
 - ES modules everywhere (`"type": "module"`, `.mjs` on the server side).
 - Formerly a private tool named "Draft Review". Old on-disk names are still read; see `names.mjs`.
 
@@ -90,6 +90,8 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/server/version-store.mjs` | Saved versions on disk (`.paper-pal/versions/`): `recordVersion`, `recordWrite` (called by `writeSource` with a reason). |
 | `lib/server/zotero.mjs` | The Zotero app through Better BibTeX JSON-RPC on `127.0.0.1` only: status, search, CSL entries for citation keys, `citedSourcesForRequest` (LaTeX keys or Word citation fields) for the agent task. |
+| `lib/server/brief.mjs` | The project brief (`brief.call`, `brief.work`): finding its files, cached text, passages for a request (`briefForRequest`), `briefStatus`; `insideBrief` keeps brief files out of the document list. |
+| `lib/server/pdf-text.mjs` | PDF text page by page, through `pdf-text-worker.mjs` (pdf.js) in a child process with a time limit and memory cap. |
 | `lib/server/versions.mjs` | Listing (saved versions and git commits), comparing (`changedPassages`), saving by name, restoring. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
 | `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`), with the UTF-8 check. |
@@ -100,6 +102,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |
 | `lib/latex/bib.mjs` | BibTeX entry parsing. |
 | `lib/text-diff.mjs` | Line and word alignment between two versions of a text; edit spans; range mapping. |
+| `lib/search.mjs` | Passages of extracted text and BM25 keyword search over them. |
 | `lib/util.mjs` | `sha`, `escapeRegExp`, `withoutCarriageReturns`. |
 | `public/app.js` | The whole front end, about 6,200 lines of plain DOM code. No framework. `public/index.html`, `public/styles.css`, `public/fonts/` complete it. |
 | `config.mjs` | Loads and validates `.paper-pal.json`; defaults; credential refusal; command and base-URL guards; `isInside`. |
@@ -202,7 +205,7 @@ explainer. Change them together with `public/app.js`.
 
 ## PR checklist
 
-- [ ] `npm test` passes on Node 20 or 22.
+- [ ] `npm test` passes on Node 22 or 24.
 - [ ] No invariant above is weakened. If one is touched, the PR description says how and why.
 - [ ] No new dependency, no build step.
 - [ ] New or changed route, flag, config field or env variable is documented (`docs/api.md`,

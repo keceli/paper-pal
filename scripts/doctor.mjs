@@ -109,10 +109,12 @@ async function reachable(baseUrl, timeoutMs = 1500) {
 }
 
 // 1. Node.js
-const nodeMajor = Number(process.versions.node.split(".")[0]);
-check("node", nodeMajor >= 20, "error", `Node.js ${process.versions.node}`, "Install Node.js 20 or newer (https://nodejs.org).");
+// 22.13 is what pdf.js (reading PDFs in the brief) needs.
+const [nodeMajor, nodeMinor] = process.versions.node.split(".").map(Number);
+check("node", nodeMajor > 22 || (nodeMajor === 22 && nodeMinor >= 13), "error", `Node.js ${process.versions.node}`, "Install Node.js 22.13 or newer (https://nodejs.org).");
 
-// 2. KaTeX (the only runtime dependency; renders math in the page)
+// 2. Runtime dependencies: KaTeX renders math in the page; fflate reads Word
+// files and pdf.js the PDFs in the brief.
 let katexDist = path.join(appRoot, "node_modules", "katex", "dist");
 try {
   katexDist = path.join(path.dirname(createRequire(import.meta.url).resolve("katex/package.json")), "dist");
@@ -121,6 +123,15 @@ try {
 }
 const katexFound = existsSync(path.join(katexDist, "katex.min.js"));
 check("katex", katexFound, "error", katexFound ? "katex is installed" : "node_modules/katex is missing", "Run \"npm install\" in the Paper Pal folder.");
+for (const name of ["fflate", "pdfjs-dist"]) {
+  let found = true;
+  try {
+    createRequire(import.meta.url).resolve(`${name}/package.json`);
+  } catch {
+    found = false;
+  }
+  check(name, found, "error", found ? `${name} is installed` : `node_modules/${name} is missing`, "Run \"npm install\" in the Paper Pal folder.");
+}
 
 // 3. .env (informational)
 check("env-file", true, "info", envReport.exists

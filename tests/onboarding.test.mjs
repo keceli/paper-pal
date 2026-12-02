@@ -523,8 +523,11 @@ describe("command line entry points", () => {
     assert.equal(pkg.license, "MIT");
     assert.deepEqual(pkg.bin, { "paper-pal": "bin/paper-pal.mjs" });
     for (const name of ["setup", "doctor", "start", "dev", "demo", "check", "test"]) assert.ok(pkg.scripts[name], name);
-    // fflate reads and writes the zip package of a .docx (docs/DESIGN.md).
-    assert.deepEqual(Object.keys(pkg.dependencies), ["fflate", "katex"]);
+    // fflate reads and writes the zip package of a .docx; pdf.js reads PDFs in
+    // the brief (docs/DESIGN.md, dependency policy).
+    assert.deepEqual(Object.keys(pkg.dependencies), ["fflate", "katex", "pdfjs-dist"]);
+    // pdf.js's optional native canvas package is not needed for text.
+    assert.match(await fs.readFile(path.join(appRoot, ".npmrc"), "utf8"), /^omit=optional$/m);
   });
 
   it("the published package lists every module it needs and nothing for development", async () => {

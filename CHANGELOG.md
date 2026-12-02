@@ -9,6 +9,15 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Added
 
+- The brief: the call (`brief/call`) and the author's own work (`brief/work`),
+  as PDF, Word, LaTeX, Markdown or text files. Each agent run gets the
+  passages that best match the comment (keyword search), with the
+  instruction to write toward the call and to claim nothing the document or
+  the brief does not support. Brief files stay out of the document list.
+  Config `brief.call`, `brief.work`; route `GET /api/brief`. PDFs are read by
+  pdf.js (`pdfjs-dist`, new dependency) in a child process with a one-minute
+  limit and a memory cap.
+
 - Zotero, through the Zotero app and Better BibTeX on this computer (only
   `127.0.0.1`). The works a commented paragraph cites go to the agent with
   their title, authors, year and abstract, and the agent is told not to claim
@@ -41,6 +50,10 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Changed
 
+- Node.js 22.13 or newer is required (was 20, which reached end of life in
+  April 2026); pdf.js needs it. CI runs on Node 22 and 24.
+- fflate 0.8.3 (fixes an infinite loop on malformed ZIP64 archives,
+  GHSA-px8p-9vwx-vf98) and KaTeX 0.18.10 (GHSA-238p-pmpm-9mq7).
 - The loading message says "Opening the document…" (was "the LaTeX source").
 - The empty comments panel says "Nothing in your files changes until you
   accept it." (was ".tex files").

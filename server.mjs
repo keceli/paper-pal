@@ -96,6 +96,7 @@ import {
   revertStructurePlan,
 } from "./lib/server/structure.mjs";
 import { compareVersions, listVersions, restoreVersion, saveNamedVersion } from "./lib/server/versions.mjs";
+import { searchZotero, zoteroStatus } from "./lib/server/zotero.mjs";
 import { APP_ID, APP_NAME, ENV, appVersion } from "./names.mjs";
 
 const server = createServer(async (request, response) => {
@@ -229,6 +230,14 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/api/undo") {
       json(response, 200, await withProjectLock(() => undoLastAction()));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/zotero/status") {
+      json(response, 200, await zoteroStatus({ fresh: url.searchParams.get("fresh") === "1" }));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/zotero/search") {
+      json(response, 200, await searchZotero(url.searchParams.get("q"), url.searchParams.get("limit")));
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/versions") {

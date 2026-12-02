@@ -10,6 +10,10 @@
     "command": "latexmk",
     "args": ["-pdf", "-interaction=nonstopmode", "-halt-on-error", "main.tex"]
   },
+  "zotero": {
+    "enabled": true,
+    "port": 23119
+  },
   "agent": {
     "enabled": true,
     "provider": "codex",

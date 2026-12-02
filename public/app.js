@@ -61,6 +61,12 @@ const dom = {
   saveVersionForm: document.querySelector("#save-version-form"),
   versionName: document.querySelector("#version-name"),
   versionsDiff: document.querySelector("#versions-diff"),
+  openCite: document.querySelector("#open-cite"),
+  citePanel: document.querySelector("#cite-panel"),
+  closeCite: document.querySelector("#close-cite"),
+  citeForm: document.querySelector("#cite-form"),
+  citeQuery: document.querySelector("#cite-query"),
+  citeResults: document.querySelector("#cite-results"),
   paperSwitcher: document.querySelector("#paper-switcher"),
   paperPreviewContent: document.querySelector("#paper-preview-content"),
   paperPreviewEyebrow: document.querySelector("#paper-preview-eyebrow"),
@@ -2579,6 +2585,7 @@ function fillVersionSelect(select, versions, preferred, currentEtag) {
 
 async function openVersions() {
   if (!state.document) return;
+  if (!dom.citePanel.hidden) closeCite();
   state.versionsFocus = document.activeElement;
   dom.versionsPanel.hidden = false;
   dom.openVersions.setAttribute("aria-pressed", "true");
@@ -2681,6 +2688,83 @@ async function saveNamedVersion(event) {
     await refreshVersions({ keep: false });
   } catch (error) {
     showToast(error.message, 5000);
+  }
+}
+
+// Cite: search the Zotero library (through the server, which talks to the
+// Zotero app on this computer) and copy a citation in the open file's style.
+function citationText(item) {
+  if (state.document?.format === "docx") return `(${item.authors || item.title}${item.year ? `, ${item.year}` : ""})`;
+  return `\\cite{${item.key}}`;
+}
+
+async function openCite() {
+  if (!dom.versionsPanel.hidden) closeVersions();
+  state.citeFocus = document.activeElement;
+  dom.citePanel.hidden = false;
+  dom.openCite.setAttribute("aria-pressed", "true");
+  requestAnimationFrame(() => dom.citeQuery.focus({ preventScroll: true }));
+  await searchCitations();
+}
+
+function closeCite() {
+  dom.citePanel.hidden = true;
+  dom.openCite.setAttribute("aria-pressed", "false");
+  clearTimeout(state.citeTimer);
+  if (state.citeFocus instanceof HTMLElement) state.citeFocus.focus({ preventScroll: true });
+  state.citeFocus = null;
+}
+
+function citeMessage(text) {
+  const message = document.createElement("p");
+  message.className = "versions-empty";
+  message.textContent = text;
+  dom.citeResults.replaceChildren(message);
+}
+
+async function searchCitations() {
+  const query = dom.citeQuery.value.trim();
+  const ticket = (state.citeTicket = (state.citeTicket || 0) + 1);
+  try {
+    const result = query
+      ? await api(`/api/zotero/search?q=${encodeURIComponent(query)}`)
+      : { status: await api("/api/zotero/status"), items: [] };
+    // Only the newest search may paint.
+    if (ticket !== state.citeTicket) return;
+    if (!result.status.enabled) return citeMessage("Zotero is switched off for this project (zotero.enabled in .paper-pal.json).");
+    if (!result.status.available) return citeMessage(result.status.message || "Zotero is not reachable.");
+    if (!query) return citeMessage("Type to search your Zotero library.");
+    if (!result.items.length) return citeMessage("Nothing in your library matches.");
+    dom.citeResults.replaceChildren(...result.items.map((item) => {
+      const row = document.createElement("article");
+      row.className = "cite-item";
+      const text = document.createElement("div");
+      const who = document.createElement("strong");
+      who.textContent = [item.authors, item.year].filter(Boolean).join(", ") || item.key;
+      const title = document.createElement("span");
+      title.textContent = item.title;
+      const key = document.createElement("code");
+      key.textContent = item.key;
+      text.append(who, title, key);
+      const copy = document.createElement("button");
+      copy.type = "button";
+      copy.className = "button button-ghost button-small";
+      copy.textContent = "Copy";
+      copy.title = `Copy ${citationText(item)}`;
+      copy.addEventListener("click", async () => {
+        const value = citationText(item);
+        try {
+          await navigator.clipboard.writeText(value);
+          showToast(`Copied ${value}`);
+        } catch {
+          showToast(`Copy this: ${value}`, 6000);
+        }
+      });
+      row.append(text, copy);
+      return row;
+    }));
+  } catch (error) {
+    if (ticket === state.citeTicket) citeMessage(error.message);
   }
 }
 
@@ -7489,6 +7573,7 @@ document.addEventListener("keydown", (event) => {
     dom.selectionToolbar.hidden = true;
   } else if (!dom.paperPreview.hidden) closePaperPreview();
   else if (!dom.versionsPanel.hidden) closeVersions();
+  else if (!dom.citePanel.hidden) closeCite();
   else if (dom.referenceManager.open) dom.referenceManager.open = false;
   else if (!dom.codexChat.hidden && !dom.codexChatList.hidden) setChatListOpen(false);
   else if (!dom.codexChat.hidden) closeCodexChat();
@@ -7680,6 +7765,17 @@ dom.versionsFrom.addEventListener("change", () => void renderVersionDiff().catch
 dom.versionsTo.addEventListener("change", () => void renderVersionDiff().catch((error) => showToast(error.message, 5000)));
 dom.restoreVersion.addEventListener("click", restoreSelectedVersion);
 dom.saveVersionForm.addEventListener("submit", saveNamedVersion);
+dom.openCite.addEventListener("click", () => (dom.citePanel.hidden ? openCite() : closeCite()));
+dom.closeCite.addEventListener("click", closeCite);
+dom.citeForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearTimeout(state.citeTimer);
+  void searchCitations();
+});
+dom.citeQuery.addEventListener("input", () => {
+  clearTimeout(state.citeTimer);
+  state.citeTimer = setTimeout(() => void searchCitations(), 250);
+});
 dom.showCommentsPane.addEventListener("click", closeCodexChat);
 dom.closeCodexChat.addEventListener("click", closeCodexChat);
 dom.reviewPaneResizer.addEventListener("pointerdown", beginSidePaneResize);

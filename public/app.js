@@ -1,6 +1,7 @@
 
 const dom = {
   productTitle: document.querySelector("#product-title"),
+  openProject: document.querySelector("#open-project"),
   projectLabel: document.querySelector("#project-label"),
   documentSelect: document.querySelector("#document-select"),
   documentTitle: document.querySelector("#document-title"),
@@ -7603,6 +7604,7 @@ async function start() {
     initAgentProvider();
     dom.productTitle.textContent = state.bootstrap.title || "Untitled project";
     dom.productTitle.title = dom.productTitle.textContent;
+    dom.openProject.hidden = !state.bootstrap.canSwitch;
     dom.projectLabel.textContent = state.bootstrap.projectLabel || "Local LaTeX project";
     if (state.bootstrap.chat?.enabled === false) {
       dom.openCodexChat.disabled = true;
@@ -7905,6 +7907,31 @@ dom.restoreVersion.addEventListener("click", restoreSelectedVersion);
 dom.saveVersionForm.addEventListener("submit", saveNamedVersion);
 dom.openCite.addEventListener("click", () => (dom.citePanel.hidden ? openCite() : closeCite()));
 dom.closeCite.addEventListener("click", closeCite);
+// Open another document: the server stops and `npm start` shows the start
+// screen on the same address.
+dom.openProject.addEventListener("click", async () => {
+  try {
+    await api("/api/project/switch", { method: "POST" });
+  } catch (error) {
+    showToast(error.message, 5000);
+    return;
+  }
+  showToast("Opening the start screen…", 10000);
+  const deadline = Date.now() + 30_000;
+  while (Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    try {
+      const health = await (await fetch("/api/health", { cache: "no-store" })).json();
+      if (health.startScreen) {
+        window.location.replace("/");
+        return;
+      }
+    } catch {
+      // Nothing answers between the two; keep waiting.
+    }
+  }
+  showToast("The start screen did not come up. Check the terminal where Paper Pal runs.", 8000);
+});
 dom.openBrief.addEventListener("click", () => (dom.briefPanel.hidden ? openBrief() : closeBrief()));
 dom.closeBrief.addEventListener("click", closeBrief);
 for (const button of dom.briefPanel.querySelectorAll("[data-add-brief]")) {

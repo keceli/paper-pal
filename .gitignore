@@ -21,3 +21,4 @@ examples/**/*.pdf
 # Local review state created inside a manuscript project
 .paper-pal/
 .draft-review/
+paper-pal.recent.json

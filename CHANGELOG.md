@@ -17,6 +17,15 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
   Config `brief.call`, `brief.work`; route `GET /api/brief`. PDFs are read by
   pdf.js (`pdfjs-dist`, new dependency) in a child process with a one-minute
   limit and a memory cap.
+- A start screen. `npm start` with no document set up shows it: recent
+  documents, **Choose a document…** (the system's file dialog) or a pasted
+  path, and the agent to use (ready ones first; an API provider asks for its
+  model id). It sets the document's folder up, names the project after the
+  document, and opens it. **Open…** at the top of the app returns to it.
+  `npm start` now runs `scripts/start.mjs`, which switches between the start
+  screen (`scripts/launcher.mjs`) and the server; `npm run dev` is unchanged.
+  Route `POST /api/project/switch`; `canSwitch` in `/api/bootstrap`.
+- `npm run setup -- path/to/paper.docx` takes the manuscript file itself.
 - A Brief panel: lists the call and work files with page counts or the reason
   a file could not be read, adds files (button or drag and drop) and takes
   them out again (moved to `.paper-pal/brief-removed/`). Routes

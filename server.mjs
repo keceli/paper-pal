@@ -31,6 +31,7 @@ import {
 import { compilePdf, compileState, gitStatus } from "./lib/server/compile.mjs";
 import {
   HttpError,
+  appRoot,
   config,
   configPath,
   defaultProvider,
@@ -98,7 +99,11 @@ import {
 import { compareVersions, listVersions, restoreVersion, saveNamedVersion } from "./lib/server/versions.mjs";
 import { searchZotero, zoteroStatus } from "./lib/server/zotero.mjs";
 import { addBriefFile, briefStatus, removeBriefFile } from "./lib/server/brief.mjs";
-import { APP_ID, APP_NAME, ENV, appVersion } from "./names.mjs";
+import { APP_ID, APP_NAME, ENV, appVersion, truthyEnv } from "./names.mjs";
+import { recordRecentDocument } from "./config.mjs";
+
+// Exit code that asks scripts/start.mjs for the start screen.
+const SWITCH_EXIT_CODE = 75;
 
 const server = createServer(async (request, response) => {
   try {
@@ -138,6 +143,9 @@ const server = createServer(async (request, response) => {
         repoRoot: path.basename(repoRoot),
         defaultDocument: config.defaultDocument,
         initialDocument: config.ui?.initialDocument || config.defaultDocument,
+        // Started by `npm start`, which can show the start screen to open
+        // another document (POST /api/project/switch).
+        canSwitch: truthyEnv(process.env[ENV.supervised]),
         documents: await listDocuments(),
         pdfExists: existsSync(path.resolve(repoRoot, config.pdf)),
         latex: { enabled: config.latex?.enabled !== false, available: latexAvailable() },
@@ -244,6 +252,13 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "GET" && url.pathname === "/api/zotero/search") {
       json(response, 200, await searchZotero(url.searchParams.get("q"), url.searchParams.get("limit")));
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/project/switch") {
+      if (!truthyEnv(process.env[ENV.supervised])) throw new HttpError(409, "Start Paper Pal with \"npm start\" to open another document from the page.");
+      json(response, 200, { switching: true });
+      // Answer first, then stop; npm start shows the start screen.
+      response.on("finish", () => shutdown(SWITCH_EXIT_CODE));
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/brief") {
@@ -568,6 +583,9 @@ server.listen(port, host, () => {
     `  PDF:      ${config.latex?.enabled === false ? "compilation disabled" : latexAvailable() ? `${config.latex.command} found` : `${config.latex.command} not found on PATH`}`,
     "  Press Ctrl+C to stop.",
   ].join("\n"));
+  // For the start screen's list of recent documents (npm start only, so tests
+  // and scripts leave no trace); best effort.
+  if (truthyEnv(process.env[ENV.supervised])) void recordRecentDocument(appRoot, path.resolve(repoRoot, config.ui?.initialDocument || config.defaultDocument)).catch(() => {});
   if (process.argv.includes("--open")) openBrowser(address.replace(/\/\/(0[.]0[.]0[.]0|\[?::\]?)(?=:)/, "//127.0.0.1"));
   if (!hostIsLoopback) {
     console.warn([
@@ -600,8 +618,9 @@ function openBrowser(address) {
 }
 
 let shuttingDown = false;
-function shutdown() {
-  if (shuttingDown) process.exit(0);
+function shutdown(exitCode = 0) {
+  if (typeof exitCode !== "number") exitCode = 0;
+  if (shuttingDown) process.exit(exitCode);
   shuttingDown = true;
   const children = [activeCodexChild, activeReviewChild, ...[...activeChatRuns.values(), ...stoppedChatRuns].map((run) => run.child)]
     .filter((child) => child && child.exitCode === null && !child.signalCode);
@@ -612,7 +631,7 @@ function shutdown() {
   // Give children a moment to exit (terminateChild escalates to SIGKILL), then
   // leave whether or not every connection has drained.
   const waitForChildren = Promise.all(children.map((child) => new Promise((resolve) => child.once("exit", resolve))));
-  Promise.race([waitForChildren, new Promise((resolve) => setTimeout(resolve, 2500))]).then(() => process.exit(0));
+  Promise.race([waitForChildren, new Promise((resolve) => setTimeout(resolve, 2500))]).then(() => process.exit(exitCode));
 }
-process.on("SIGINT", shutdown);
-process.on("SIGTERM", shutdown);
+process.on("SIGINT", () => shutdown(0));
+process.on("SIGTERM", () => shutdown(0));

@@ -92,7 +92,8 @@ Relative paths are relative to the project folder. Every GET route except
 | Method | Path | Purpose | Notes |
 |---|---|---|---|
 | GET | `/api/health` | Is the app up, and what can it do. | See below. No paths, no secrets. |
-| GET | `/api/bootstrap` | Everything the page needs at load: title, document list, PDF presence, LaTeX and compile state, undo status, git status, chat and agent settings with the provider list, current structure plan. | `configPath` and `repoRoot` are base names only. |
+| GET | `/api/bootstrap` | Everything the page needs at load: title, document list, PDF presence, LaTeX and compile state, undo status, git status, chat and agent settings with the provider list, current structure plan, and `canSwitch` (started by `npm start`). | `configPath` and `repoRoot` are base names only. |
+| POST | `/api/project/switch` | Stop, so that `npm start` shows the start screen on the same address. Returns `{ switching: true }`, then the server exits with code 75. | `409` when the server was not started by `npm start`. |
 | GET | `/api/git` | `git status --short` summary. | `{ available, clean, count, lines }`. |
 | GET | `/api/events` | Server-Sent Events stream. | See "Events". |
 
@@ -209,6 +210,20 @@ A "request" is one comment with its conversation, proposal and history.
 |---|---|---|
 | GET | `/vendor/katex/*` | KaTeX files from `node_modules/katex/dist` (`.js .css .woff .woff2 .ttf`). |
 | GET | `/*` | Files from `public/`. `/` is `index.html`. |
+
+## Start screen
+
+When `npm start` has no project, `scripts/launcher.mjs` answers on the same address with the
+same Host, Origin and JSON rules. It serves `public/start.html` and these routes; any other page
+redirects to `/`.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/api/health` | `{ ok: true, startScreen: true }`. |
+| GET | `/api/start` | `{ recent: [{ path, name, folder, openedAt, exists }], providers: [{ id, label, kind, ready, reason, needsModel }], suggestedProvider, dialog }`. Ready providers first. |
+| POST | `/api/start/choose` | Opens the system's file dialog; `{ path }` or `{ cancelled: true }`. `501` when there is none. |
+| POST | `/api/start/inspect` | `{ path }` of a `.docx`, `.tex` or `.md` file: `{ path, name, folder, configured, provider, otherDocuments }`. |
+| POST | `/api/start/open` | `{ path, provider, model }`: sets the folder up (or, when it is set up, opens this document first with that agent), remembers it, answers `{ opened }`, then exits with code 76 so that `npm start` starts Paper Pal on it. An API provider needs `model`. |
 
 ## Events
 

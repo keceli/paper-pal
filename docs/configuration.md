@@ -216,6 +216,7 @@ Set them in your shell or in `<app>/.env`.
 | `PAPER_PAL_HOST` | Bind address. Default `127.0.0.1`. Keep it. A generic `HOST` variable is ignored. |
 | `PAPER_PAL_PORT` | Port. Default `4317`. `--port` wins. |
 | `PAPER_PAL_ENV_FILE` | Shell only: path of another env file, or `none` to load no file. |
+| `PAPER_PAL_LOCAL_DIR` | Folder for the remembered project (`paper-pal.local.json`) and the start screen's recent documents (`paper-pal.recent.json`). Default: the Paper Pal folder. |
 
 `.env` syntax: `KEY=VALUE`, optional `export` prefix, `'single'` quotes
 (literal), `"double"` quotes (`\n`, `\r`, `\t`, `\\`, `\"` are understood),

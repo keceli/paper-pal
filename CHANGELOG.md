@@ -55,6 +55,8 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Changed
 
+- PDFs in the brief are read on Windows too (pdf.js refused the folder paths
+  it was given there).
 - The review actions above the document show icons only when the editor is
   narrower than about 1,050 px; before, Cite and the references menu were cut
   off on a 1280 px screen.

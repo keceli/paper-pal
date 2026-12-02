@@ -7,6 +7,24 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ## [Unreleased]
 
+### Added
+
+- Word documents (`.docx`). Paragraphs open as prose, including table cells
+  and text in tracked insertions. An accepted edit is written into the file as
+  a tracked change by "Paper Pal", word by word, with the formatting of the
+  text before it; everything else in the file is kept byte for byte. Undo
+  restores the exact previous file. Fields, hyperlinks, equations, content
+  controls and objects are shown but never edited. Heading styles give the
+  outline and review progress. Setup detects a folder's only `.docx` and
+  turns compilation off. See `docs/word.md`.
+- New runtime dependency `fflate` 0.8.2 (no dependencies of its own) to read
+  and write the zip package of a `.docx`.
+
+### Changed
+
+- The empty comments panel says "Nothing in your files changes until you
+  accept it." (was ".tex files").
+
 ### Documentation
 
 - `docs/DESIGN.md`: goals, architecture, document interface, Word, Zotero,

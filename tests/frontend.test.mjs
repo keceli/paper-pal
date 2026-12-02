@@ -451,7 +451,7 @@ describe("front end", () => {
 
   it("ends Confirm section at the next heading in a file outside the compiled outline", async () => {
     const document = await getDocument(server, "notes.tex");
-    const app = loadAppFunctions(["outlineLevel", "currentSectionOutlineItem", "currentSectionReviewScope"], {
+    const app = loadAppFunctions(["outlineLevel", "isHeadingBlock", "blockOutlineLevel", "currentSectionOutlineItem", "currentSectionReviewScope"], {
       // The compiled outline covers main.tex only; notes.tex is not \input.
       state: { document, compiledOutline: { items: [{ path: "main.tex", blockIndex: 2, level: 1, title: "Intro" }] }, activeOutline: null },
     });

@@ -63,7 +63,8 @@ Server (server.mjs: start-up, route table)
 | `lib/text-diff.mjs` | Line and word alignment, range mapping | Pure, done |
 | `lib/documents/index.mjs` | The document interface and format lookup by extension | Done |
 | `lib/documents/latex.mjs` | LaTeX behind the interface | Done |
-| `lib/docx/zip.mjs`, `xml.mjs`, `paragraphs.mjs`, `revisions.mjs` | `.docx` reading and tracked-change writing | Planned |
+| `lib/docx/zip.mjs`, `xml.mjs`, `paragraphs.mjs`, `revisions.mjs` | `.docx` reading and tracked-change writing | Done |
+| `lib/documents/docx.mjs`, `lib/server/word-document.mjs` | The Word format and its page payload | Done |
 | `lib/server/context.mjs` | Configuration, paths, provider helpers, path safety; loaded first | Done |
 | `lib/server/*.mjs` | Storage, HTTP, processes, document, anchors, review, requests, agent, chat, structure, compile | Done |
 | `lib/server/versions.mjs` | Version snapshots and comparison | Planned |
@@ -106,24 +107,33 @@ to `encode`, so a format can keep what is not text.
   and rewrites only the touched runs: old text goes into `<w:del>`, new text into `<w:ins>`,
   carrying the first touched run's formatting.
 
-Still LaTeX-only, to be routed through the format when Word arrives (step 5):
-`documentPayload`, the outline and the structure view (`lib/server/document.mjs`), the heading check
-on save (`assertNoNestedHeadingCommands`), linked comments and changes (limited to `.tex`), and the
-PDF compile. Each gets a format hook only when Word needs it.
+Formats may also supply `check(bytes)` (can this file be read and written safely; the LaTeX UTF-8
+check lives here), `validate(text)` (refuse an edited text, for example a LaTeX heading command
+inside a paragraph) and `snapshots: true` (keep byte snapshots, see below).
 
-### Word specifics
+Still LaTeX-only: the structure view, linked comments and changes (limited to `.tex`), references
+and citations, and the PDF compile. A Word manuscript gets an outline from its heading styles
+(`wordOutline` in `lib/server/document.mjs`) and the same review progress as LaTeX.
 
-- **Zip:** `fflate` (zero dependencies, about 30 kB) to read and write the package. This is the only
-  planned new runtime dependency. Node has no built-in zip reader.
-- **XML:** a small in-house tokenizer for the WordprocessingML subset used here (paragraphs, runs,
-  text, tabs, breaks, existing insertions and deletions). Unknown elements pass through untouched.
-  Word writes well-formed XML, so a general XML library is not needed.
-- **Existing tracked changes** in the file are shown read-only in v1. The author resolves them in Word.
-- **Comments:** v1 keeps Paper Pal's own comments in `.paper-pal/`. Writing them into
-  `word/comments.xml` is a later option.
-- **Preview:** no PDF compile for `.docx`. The prose view is the preview.
-- **Safety:** a `.docx` is always saved as a new file version first (see Versions), and a write is
-  refused if the file changed on disk since it was read.
+### Word specifics (done, step 5)
+
+User-facing behaviour and limits are in [word.md](word.md).
+
+- **Zip:** `fflate` 0.8.2 (no dependencies of its own), pinned exactly, in `lib/docx/zip.mjs`, with a
+  256 MB cap on uncompressed size.
+- **XML:** `lib/docx/xml.mjs`, a tokenizer that keeps every token's exact span, so untouched XML is
+  copied byte for byte. Word writes well-formed XML, so no XML library.
+- **Model:** `lib/docx/paragraphs.mjs`. Outermost paragraphs in order (table cells included); runs,
+  runs inside existing `<w:ins>`, zero-width parts (properties, bookmarks, deletions, comment marks)
+  and locked parts (fields, hyperlinks, equations, content controls, objects). Paragraphs in text
+  boxes belong to their picture.
+- **Writing:** `lib/docx/revisions.mjs`. Per changed paragraph, the word-level diff
+  (`lib/text-diff.mjs`) widened to whole words; touched runs are split; removed text goes into
+  `<w:del>`, new text into `<w:ins>` with the previous character's run properties. The result must
+  read back as the requested text, or nothing is written.
+- **Undo:** writing a text whose snapshot Paper Pal holds restores those bytes, if the file on disk is
+  itself a Paper Pal snapshot (so edits made in Word are never thrown away). `lib/server/sources.mjs`.
+- **Comments** stay in `.paper-pal/`; writing them into `word/comments.xml` is a later option.
 
 ## Versions and comparison
 
@@ -199,7 +209,7 @@ The knowledge base is what the agent may cite or rely on beyond the manuscript.
 | Dependency | Why | Status |
 |---|---|---|
 | `katex` | Math rendering (upstream) | Kept |
-| `fflate` | Zip for `.docx`; zero dependencies | Planned, step 5 |
+| `fflate` | Zip for `.docx`; zero dependencies | Added in step 5 (0.8.2, exact) |
 
 Rules: exact versions in `package-lock.json`, `npm ci` in CI, `npm audit` in CI, and every upgrade
 read before merging. Development-only tools (for example Playwright for screenshots) stay out of
@@ -213,10 +223,10 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 |---|---|---|
 | 1a | Move pure LaTeX and text-diff code to `lib/`; add `tests/lib.test.mjs` | Done |
 | 1b | Split the stateful server code into `lib/server/*` around a context module | Done |
-| 2 | Introduce the document interface; move LaTeX behind it | Done (branch `refactor/document-interface`) |
+| 2 | Introduce the document interface; move LaTeX behind it | Done |
 | 3 | Split `public/app.js` into ES modules | |
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |
-| 5 | Word support: read, display, tracked-change writes | |
+| 5 | Word support: read, display, tracked-change writes | Done (branch `feature/docx`) |
 | 6 | Versions and the compare view | |
 | 7 | Zotero: picker, citation check, cited sources as context | |
 | 8 | Knowledge base v1 (keyword search) | |

@@ -2749,9 +2749,9 @@ function renderDocument() {
     section.id = `block-${block.index}`;
     if (block.semantic?.label) section.dataset.latexLabel = block.semantic.label;
     if (block.semantic && isRangeAccepted(block, 0, block.raw.length)) section.classList.add("structure-confirmed");
-    if (block.kind === "heading") {
+    if (isHeadingBlock(block)) {
       const outlineEntry = state.compiledOutline?.items?.find((item) => item.path === payload.path && item.blockIndex === block.index);
-      const level = outlineEntry?.level || outlineLevel(block.raw);
+      const level = outlineEntry?.level || blockOutlineLevel(block);
       section.classList.add(`heading-level-${level}`);
       section.dataset.sectionNumber = outlineEntry?.number || "";
     }
@@ -2837,6 +2837,16 @@ function createFrontMatterBlock(frontMatter) {
     header.append(date);
   }
   return header;
+}
+
+// A heading block: a LaTeX sectioning command, or a Word paragraph with a
+// heading style (the server sends its level as headingLevel).
+function isHeadingBlock(block) {
+  return block.kind === "heading" || Boolean(block.headingLevel);
+}
+
+function blockOutlineLevel(block) {
+  return block.headingLevel || outlineLevel(block.raw);
 }
 
 function outlineLevel(raw) {
@@ -2925,13 +2935,13 @@ function proposedOutlineItems() {
 
 function renderOutline() {
   const localHeadings = (state.document?.blocks || [])
-    .filter((block) => block.kind === "heading" && !block.hidden && block.display?.trim())
+    .filter((block) => isHeadingBlock(block) && !block.hidden && block.display?.trim())
     .map((block, index) => ({
       path: state.document.path,
       fileLabel: state.document.path.split("/").pop(),
       blockIndex: block.index,
       title: block.display,
-      level: outlineLevel(block.raw),
+      level: blockOutlineLevel(block),
       number: String(index + 1),
     }));
   const proposedHeadings = proposedOutlineItems();
@@ -3131,12 +3141,12 @@ function currentSectionOutlineItem() {
     return active || compiled[0];
   }
   const headings = payload.blocks
-    .filter((block) => block.kind === "heading" && !block.hidden && block.display?.trim())
+    .filter((block) => isHeadingBlock(block) && !block.hidden && block.display?.trim())
     .map((block, index) => ({
       path: payload.path,
       blockIndex: block.index,
       title: block.display,
-      level: outlineLevel(block.raw),
+      level: blockOutlineLevel(block),
       number: String(index + 1),
     }));
   const active = state.activeOutline?.path === payload.path
@@ -3159,8 +3169,8 @@ function currentSectionReviewScope() {
   const outline = compiled.length
     ? compiled
     : payload.blocks
-      .filter((block) => block.kind === "heading" && !block.hidden && block.display?.trim())
-      .map((block) => ({ blockIndex: block.index, level: outlineLevel(block.raw) }));
+      .filter((block) => isHeadingBlock(block) && !block.hidden && block.display?.trim())
+      .map((block) => ({ blockIndex: block.index, level: blockOutlineLevel(block) }));
   const next = outline
     .filter((candidate) =>
       Number(candidate.blockIndex) > start &&
@@ -6137,7 +6147,7 @@ function createCommentsEmptyState() {
   sample.append("The evidence ", removed, " ", added, " than it seems.");
   addStep("Review the diff", "Every proposal arrives here as a before and after. Accept, reject, or ask for another version.", sample);
   const promise = document.createElement("p");
-  promise.textContent = "Nothing in your .tex files changes until you accept it.";
+  promise.textContent = "Nothing in your files changes until you accept it.";
   empty.append(title, hint, steps, promise);
   return empty;
 }

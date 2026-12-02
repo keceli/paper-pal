@@ -499,7 +499,7 @@ function drawEmptyState(c, kit, G) {
     }
     y += height;
   });
-  out.push(rect(x, y - 6, pane.width - 64, 1, { fill: c.lineSoft }), text(x, y + 16, "Nothing in your .tex files changes until you accept it.", { size: 12, fill: c.quiet }));
+  out.push(rect(x, y - 6, pane.width - 64, 1, { fill: c.lineSoft }), text(x, y + 16, "Nothing in your files changes until you accept it.", { size: 12, fill: c.quiet }));
   return out.join("");
 }
 

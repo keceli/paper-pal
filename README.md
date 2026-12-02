@@ -222,7 +222,7 @@ No default model ids ship with Paper Pal, because they go stale; take one from y
   </details>
 - **PDF pane** that recompiles with `latexmk` after accepted changes. Light and dark themes.
 - **Zotero.** The works a passage cites, with their abstracts, go to the agent, which is told not to claim more than they say. A Cite panel searches your library and copies a citation. Needs Zotero with Better BibTeX running; see [Zotero](docs/zotero.md).
-- **The brief.** Put the call and your own papers, earlier proposals and notes (PDF, Word, LaTeX, Markdown, text) in `brief/call` and `brief/work`. Each comment brings the matching passages to the agent, which writes toward the call and claims only what the document or the brief supports. See [the brief](docs/brief.md).
+- **The brief.** Add the call and your own papers, earlier proposals and notes (PDF, Word, LaTeX, Markdown, text) in the **Brief** panel. Each comment brings the matching passages to the agent, which writes toward the call and claims only what the document or the brief supports. See [the brief](docs/brief.md).
 - **Versions.** Every change Paper Pal makes is kept as a version with its reason, next to versions you save by name and, in a git repository, recent commits. Compare any two as word diffs, or restore one; Undo reverses a restore.
 - **Word documents.** `.docx` files open as prose too; an accepted edit is saved as a Word tracked change, word by word, and Undo restores the exact file. Fields, links, equations and objects are left alone. See [Word documents](docs/word.md).
 

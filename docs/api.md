@@ -26,8 +26,11 @@ your own machine, and on these checks, applied in this order:
 4. **JSON only.** A request with a body must have
    `Content-Type: application/json`, otherwise `415`. The body must be a JSON
    object. The server never answers CORS preflights, so a cross-origin page
-   cannot send such a request.
-5. **Body cap.** Bodies larger than 2 MB (2,000,000 bytes) get `413`.
+   cannot send such a request. The one exception is `PUT /api/brief/file`,
+   which takes the file's bytes as `application/octet-stream`; that type also
+   needs a preflight cross-origin, and the route still needs rule 3.
+5. **Body cap.** Bodies larger than 2 MB (2,000,000 bytes) get `413`; a file
+   added to the brief may be up to 50 MB.
 
 Responses carry `X-Content-Type-Options: nosniff`. The page is served with a
 Content-Security-Policy (`default-src 'none'`, scripts from `'self'` only),
@@ -132,6 +135,8 @@ and `capabilities: { readRepo }`.
 | POST | `/api/unconfirm` | Remove confirmation. State only. | Same body. |
 | GET | `/api/undo` | Undo status: `available`, `label`, `kind`, `path`, `createdAt`, `depth`. | |
 | POST | `/api/undo` | Undo the last action (edit, confirm, unconfirm, accepted proposal, linked change set, structure revert, restored version). **Writes source** when the action did. Undoing a structure revert makes the plan active again. | No body. |
+| PUT | `/api/brief/file?role=&name=` | Add a file to the brief. Body: the file's bytes, `Content-Type: application/octet-stream`, at most 50 MB. `role` is `call` or `work`; the file goes into the first configured folder of that role, named after the last part of `name`, with " (2)" and so on when the name is taken. Returns `201 { role, path }`. | `415` for other extensions; `409` when the role lists no folder. |
+| POST | `/api/brief/remove` | `{ path }`: take a brief file out of the brief. It is moved to `.paper-pal/brief-removed/`, not deleted. Returns `{ removed }`. | `404` when `path` is not a brief file. |
 | GET | `/api/brief` | The project brief: `{ roots: [{ role, path }], files: [{ role, path, pages, characters, error }] }`. `role` is `call` or `work`; `error` is a sentence when the file could not be read. Reading new or changed files (PDFs in a child process) happens on this call or the next agent run. | |
 | GET | `/api/zotero/status` | Whether the Zotero desktop app with Better BibTeX answers on `127.0.0.1`: `{ enabled, available, zotero, betterBibtex }`, or `{ enabled, available: false, message }`. Cached for 30 s; `?fresh=1` asks again. | |
 | GET | `/api/zotero/search?q=&limit=` | Search the Zotero library (Better BibTeX `item.search`): `{ status, items: [{ key, title, authors, year }] }`, at most `limit` (default 20, at most 50). Empty `items` when Zotero is not available. | |

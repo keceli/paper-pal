@@ -97,7 +97,7 @@ import {
 } from "./lib/server/structure.mjs";
 import { compareVersions, listVersions, restoreVersion, saveNamedVersion } from "./lib/server/versions.mjs";
 import { searchZotero, zoteroStatus } from "./lib/server/zotero.mjs";
-import { briefStatus } from "./lib/server/brief.mjs";
+import { addBriefFile, briefStatus, removeBriefFile } from "./lib/server/brief.mjs";
 import { APP_ID, APP_NAME, ENV, appVersion } from "./names.mjs";
 
 const server = createServer(async (request, response) => {
@@ -118,7 +118,12 @@ const server = createServer(async (request, response) => {
     if (!readOnly) {
       assertLocalOrigin(request);
       const hasBody = Number(request.headers["content-length"]) > 0 || request.headers["transfer-encoding"];
-      if (hasBody && !/^application\/json\b/i.test(String(request.headers["content-type"] || ""))) {
+      // Adding a file to the brief sends the file's bytes. Like a JSON type,
+      // application/octet-stream cannot be sent cross-site without a CORS
+      // preflight, which this server never answers.
+      const fileUpload = request.method === "PUT" && url.pathname === "/api/brief/file"
+        && /^application\/octet-stream\b/i.test(String(request.headers["content-type"] || ""));
+      if (hasBody && !fileUpload && !/^application\/json\b/i.test(String(request.headers["content-type"] || ""))) {
         throw new HttpError(415, "Request bodies must be sent as application/json.");
       }
     }
@@ -243,6 +248,15 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "GET" && url.pathname === "/api/brief") {
       json(response, 200, await briefStatus());
+      return;
+    }
+    if (request.method === "PUT" && url.pathname === "/api/brief/file") {
+      json(response, 201, await addBriefFile(url.searchParams.get("role"), url.searchParams.get("name"), request));
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/brief/remove") {
+      const body = await readJson(request);
+      json(response, 200, await removeBriefFile(body.path));
       return;
     }
     if (request.method === "GET" && url.pathname === "/api/versions") {

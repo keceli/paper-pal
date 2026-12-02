@@ -244,6 +244,7 @@
   --icon-text: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 6.5h16'/%3E%3Cpath d='M4 11h16'/%3E%3Cpath d='M4 15.5h16'/%3E%3Cpath d='M4 20h9'/%3E%3C/svg%3E");
   --icon-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 4v16'/%3E%3Cpath d='M4 4h4'/%3E%3Cpath d='M4 20h4'/%3E%3Cpath d='M11 9h9'/%3E%3Cpath d='M11 15h6'/%3E%3C/svg%3E");
   --icon-diff: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4v8'/%3E%3Cpath d='M8 8h8'/%3E%3Cpath d='M8 18h8'/%3E%3C/svg%3E");
+  --icon-folder: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7a2 2 0 0 1 2-2h4l2 2.5h8a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z'/%3E%3C/svg%3E");
   --icon-search: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m20 20-4.2-4.2'/%3E%3C/svg%3E");
   --icon-trash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.5 7h15'/%3E%3Cpath d='M9.5 7V4.5h5V7'/%3E%3Cpath d='M6.5 7l.8 12a1.5 1.5 0 0 0 1.5 1.5h6.4a1.5 1.5 0 0 0 1.5-1.5l.8-12'/%3E%3C/svg%3E");
   --icon-expand: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 4H4v5'/%3E%3Cpath d='M15 20h5v-5'/%3E%3Cpath d='M4 4l6 6'/%3E%3Cpath d='m20 20-6-6'/%3E%3C/svg%3E");
@@ -1008,6 +1009,8 @@ body.compiled-preview-open .editor-pane { width: 50%; }
 #open-versions[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
 #open-cite { --icon: var(--icon-search); }
 #open-cite[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
+#open-brief { --icon: var(--icon-folder); }
+#open-brief[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
 
 .reference-manager { position: relative; flex: 0 0 auto; }
 .reference-manager > summary {
@@ -2216,6 +2219,16 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
 .cite-item strong { display: block; font-size: var(--fs-sm); font-weight: 600; }
 .cite-item span { display: block; margin-top: 2px; color: var(--ink-muted); font: 14px/1.45 var(--serif); }
 .cite-item code { display: block; margin-top: 4px; color: var(--ink-quiet); font-size: var(--fs-xs); }
+.brief-role > header { display: flex; gap: var(--sp-2); align-items: center; justify-content: space-between; margin-bottom: var(--sp-2); }
+.brief-role > header strong { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.brief-role > header span { display: block; color: var(--ink-quiet); font-size: var(--fs-xs); }
+.brief-files { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.brief-files li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: center; padding: 6px var(--sp-2) 6px var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-surface); }
+.brief-files li strong { display: block; overflow: hidden; font-size: var(--fs-sm); font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.brief-files li span { display: block; color: var(--ink-quiet); font-size: var(--fs-xs); }
+.brief-files li.brief-error span { color: var(--danger-ink); }
+.brief-files li.brief-empty { border-style: dashed; color: var(--ink-quiet); background: transparent; font-size: var(--fs-sm); }
+.brief-role.drop-target .brief-files { outline: 2px dashed var(--accent); outline-offset: 2px; border-radius: var(--r-md); }
 .paper-preview-content { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-3); overflow: hidden; padding: var(--sp-3); }
 .paper-preview.is-compiled:not(.is-expanded) {
   right: var(--review-pane-width);
@@ -2412,9 +2425,19 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
 @container editor (max-width: 700px) {
   .editor-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
   .writing-title { min-width: 110px; }
+  .section-review-actions { gap: 4px; }
+}
+@container editor (max-width: 620px) {
+  .writing-title { min-width: 84px; }
+}
+/* With their labels, the header needs about 1,050px; below that the
+   secondary review actions show their icons only (the title attribute names
+   them). */
+@container editor (max-width: 1060px) {
   #toggle-section-review,
   #open-versions,
-  #open-cite { width: var(--control-h); padding: 0; font-size: 0; }
+  #open-cite,
+  #open-brief { width: var(--control-h); padding: 0; font-size: 0; }
 }
 @container editor (max-width: 720px) {
   .editor { --sheet-pad: 44px; --abstract-inset: 20px; width: calc(100% - 20px); margin-top: var(--sp-3); }
@@ -2475,6 +2498,7 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
   /* The versions panel lives in the hidden side pane. */
   #open-versions,
   #open-cite,
+  #open-brief,
   #preview-button,
   .top-actions #reload-button,
   .top-actions #compile-button { display: none; }

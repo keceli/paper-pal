@@ -32,12 +32,13 @@ a proposal. The page shows a diff. The source file is written only when the auth
    Accept on a proposal, applying a confirmed linked change set, resolving a tracked change,
    Undo, reverting a structure plan, and restoring an earlier version. An agent run never writes the manuscript. CLI agents
    run read-only (`codex --sandbox read-only`; `claude` with write tools disallowed).
-2. **Writes stay inside `sourceRoot`**, checked after resolving symlinks (`realPathInside`,
+2. **Writes stay inside `sourceRoot`** (brief uploads: inside the project's brief folders), checked after resolving symlinks (`realPathInside`,
    `insideSourceRoot`). Writes are atomic (`atomicWrite`) and serialised (`withProjectLock`).
 3. **The server binds loopback by default.** Only `PAPER_PAL_HOST` changes that, and a
    non-loopback bind prints a warning. A generic `HOST` variable is ignored.
 4. **Every request passes the `Host` allow-list** (421 otherwise). Every non-GET request needs a
-   matching `Origin` or the `X-Paper-Pal: 1` header (403), and a JSON content type (415).
+   matching `Origin` or the `X-Paper-Pal: 1` header (403), and a JSON content type (415). The one
+   exception is `PUT /api/brief/file`, which takes `application/octet-stream` (also preflighted).
 5. **API keys come from the environment or `<app>/.env` only.** Never from the project
    configuration (start-up refuses credential-like fields), never passed to CLI agents, LaTeX or
    git children (`childEnvironment`), never in argv, and redacted from traces, status files and
@@ -90,7 +91,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/server/version-store.mjs` | Saved versions on disk (`.paper-pal/versions/`): `recordVersion`, `recordWrite` (called by `writeSource` with a reason). |
 | `lib/server/zotero.mjs` | The Zotero app through Better BibTeX JSON-RPC on `127.0.0.1` only: status, search, CSL entries for citation keys, `citedSourcesForRequest` (LaTeX keys or Word citation fields) for the agent task. |
-| `lib/server/brief.mjs` | The project brief (`brief.call`, `brief.work`): finding its files, cached text, passages for a request (`briefForRequest`), `briefStatus`; `insideBrief` keeps brief files out of the document list. |
+| `lib/server/brief.mjs` | The project brief (`brief.call`, `brief.work`): finding its files, cached text, passages for a request (`briefForRequest`), `briefStatus`, adding and removing files (`addBriefFile`, `removeBriefFile`); `insideBrief` keeps brief files out of the document list. |
 | `lib/server/pdf-text.mjs` | PDF text page by page, through `pdf-text-worker.mjs` (pdf.js) in a child process with a time limit and memory cap. |
 | `lib/server/versions.mjs` | Listing (saved versions and git commits), comparing (`changedPassages`), saving by name, restoring. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |

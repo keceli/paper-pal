@@ -139,6 +139,7 @@
               <button id="toggle-section-review" class="button button-ghost button-small" type="button" hidden>Confirm section</button>
               <button id="open-versions" class="button button-ghost button-small" type="button" title="Earlier versions of this file: compare any two, or restore one.">Versions</button>
               <button id="open-cite" class="button button-ghost button-small" type="button" title="Search your Zotero library and copy a citation.">Cite</button>
+              <button id="open-brief" class="button button-ghost button-small" type="button" title="The call and your own work: files the agent draws on when you comment.">Brief</button>
             </div>
             <details id="reference-manager" class="reference-manager">
               <summary><span id="reference-summary">References</span></summary>
@@ -331,6 +332,40 @@
               <input id="cite-query" type="search" autocomplete="off" placeholder="e.g. dawn song 2009" />
             </form>
             <div id="cite-results" class="versions-diff" aria-live="polite"></div>
+          </section>
+
+          <section id="brief-panel" class="paper-preview brief-panel" role="dialog" aria-modal="false" aria-labelledby="brief-title" hidden>
+            <header class="paper-preview-header">
+              <div>
+                <p class="eyebrow">Reference</p>
+                <strong id="brief-title">Brief</strong>
+              </div>
+              <button id="close-brief" class="icon-button" type="button" aria-label="Close brief">×</button>
+            </header>
+            <div class="versions-diff">
+              <p class="versions-empty">When you comment, the passages of these files that match the comment go to the agent with it. Paper Pal never edits them.</p>
+              <section class="brief-role" data-role="call">
+                <header>
+                  <div>
+                    <strong>Call</strong>
+                    <span>The solicitation, review criteria, FAQ</span>
+                  </div>
+                  <button class="button button-ghost button-small" type="button" data-add-brief="call">Add files</button>
+                </header>
+                <ul id="brief-call" class="brief-files"></ul>
+              </section>
+              <section class="brief-role" data-role="work">
+                <header>
+                  <div>
+                    <strong>Your work</strong>
+                    <span>Papers, earlier proposals, notes</span>
+                  </div>
+                  <button class="button button-ghost button-small" type="button" data-add-brief="work">Add files</button>
+                </header>
+                <ul id="brief-work" class="brief-files"></ul>
+              </section>
+              <input id="brief-input" type="file" multiple accept=".pdf,.docx,.tex,.md,.txt" hidden />
+            </div>
           </section>
 
           <section id="comments-view" class="comments-view" role="tabpanel" aria-labelledby="show-comments-pane">

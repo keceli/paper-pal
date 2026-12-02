@@ -184,9 +184,11 @@ User-facing description: [zotero.md](zotero.md).
   (title, authors, year, venue, abstract up to 1,500 characters), with an instruction in both prompt
   forms; nothing changes in the prompt without citations. The Cite panel: search and copy
   `\cite{key}` or "(Author, Year)".
-- **Next:** a citation check (keys in the text that neither the `.bib` nor Zotero knows, and title or
-  year mismatches) shown as review findings; reading the CSL data inside Word's Zotero fields so Word
-  passages get cited sources too.
+- **Done (step 7b):** Word passages get cited sources from the CSL data in Zotero's Word fields
+  (`lib/docx/zotero-fields.mjs`); `item.citationkey` maps item keys to citation keys, and only
+  abstracts the document lacks are exported. Cited keys missing from the `.bib` are listed in the
+  references menu, marked when Zotero has them (`references.unresolved[].inZotero`).
+- **Later, if needed:** title or year mismatches between the `.bib` and Zotero.
 
 ## Knowledge base
 
@@ -239,7 +241,7 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |
 | 5 | Word support: read, display, tracked-change writes | Done |
 | 6 | Versions and the compare view | Done |
-| 7 | Zotero: picker, citation check, cited sources as context | Cited sources and Cite panel done (branch `feature/zotero`); citation check next |
+| 7 | Zotero: picker, citation check, cited sources as context | Done: cited sources (LaTeX and Word), Cite panel, missing-citation list |
 | 8 | Knowledge base v1 (keyword search) | |
 | 9 | Proposal templates (DOE, NSF) on the same review loop | Later |
 

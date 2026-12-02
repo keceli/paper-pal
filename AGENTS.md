@@ -89,12 +89,12 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/server/version-store.mjs` | Saved versions on disk (`.paper-pal/versions/`): `recordVersion`, `recordWrite` (called by `writeSource` with a reason). |
-| `lib/server/zotero.mjs` | The Zotero app through Better BibTeX JSON-RPC on `127.0.0.1` only: status, search, CSL entries for citation keys, `citedSourcesForPassage` for the agent task. |
+| `lib/server/zotero.mjs` | The Zotero app through Better BibTeX JSON-RPC on `127.0.0.1` only: status, search, CSL entries for citation keys, `citedSourcesForRequest` (LaTeX keys or Word citation fields) for the agent task. |
 | `lib/server/versions.mjs` | Listing (saved versions and git commits), comparing (`changedPassages`), saving by name, restoring. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
 | `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`), with the UTF-8 check. |
 | `lib/documents/docx.mjs` | The Word format (`.docx`): paragraphs as text, edits as tracked changes, byte snapshots for Undo. |
-| `lib/docx/` | `.docx` internals: `zip.mjs` (fflate, size cap), `xml.mjs` (span-keeping tokenizer), `paragraphs.mjs` (the paragraph model, locked parts), `revisions.mjs` (writing `w:ins`/`w:del`). |
+| `lib/docx/` | `.docx` internals: `zip.mjs` (fflate, size cap), `xml.mjs` (span-keeping tokenizer), `paragraphs.mjs` (the paragraph model, locked parts), `revisions.mjs` (writing `w:ins`/`w:del`), `zotero-fields.mjs` (citations in Zotero's Word fields). |
 | `lib/latex/scan.mjs` | Low-level LaTeX scanning: masking comments and verbatim, brace and bracket matching, environment ends. |
 | `lib/latex/display.mjs` | LaTeX to display text: macros, KaTeX macros, text commands, citations, references, captions. |
 | `lib/latex/blocks.mjs` | Splits a source into blocks that tile it exactly, and classifies each block. |

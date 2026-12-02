@@ -2776,7 +2776,10 @@ function renderReferenceList(query = "") {
   const usedLabels = new Set(references.usedLabelKeys || []);
   const citations = references.citations.filter((item) => usedCitations.has(item.key));
   const labels = references.labels.filter((item) => usedLabels.has(item.key));
+  // Cited keys the .bib does not define come first: they need the author.
+  const missing = [...new Map((references.unresolved || []).filter((item) => item.type === "citation").map((item) => [item.key, item])).values()];
   const entries = [
+    ...missing.map((item) => ({ ...item, entryType: "missing", search: item.key })),
     ...labels.map((item) => ({ ...item, entryType: "label", search: `${item.key} ${item.type} ${item.number}` })),
     ...citations.map((item) => ({ ...item, entryType: "citation", search: `${item.key} ${item.author} ${item.year} ${item.title}` })),
   ].filter((item) => !normalized || item.search.toLowerCase().includes(normalized));
@@ -2789,6 +2792,19 @@ function renderReferenceList(query = "") {
     return;
   }
   for (const entry of entries) {
+    if (entry.entryType === "missing") {
+      const item = document.createElement("div");
+      item.className = "reference-item reference-missing";
+      const meta = document.createElement("span");
+      meta.textContent = entry.inZotero ? "In Zotero, not in the .bib file" : "Not in the .bib file";
+      const title = document.createElement("strong");
+      title.textContent = entry.inZotero ? "Export it from Zotero to your .bib file." : "Check the key, or add the work to your library.";
+      const key = document.createElement("code");
+      key.textContent = entry.key;
+      item.append(meta, title, key);
+      dom.referenceList.append(item);
+      continue;
+    }
     const item = document.createElement("button");
     item.className = `reference-item reference-${entry.entryType}`;
     item.type = "button";

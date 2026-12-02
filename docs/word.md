@@ -40,9 +40,9 @@ LaTeX project are listed in the file menu as well.
 - After writing, Paper Pal reads the file back and checks that it holds exactly the new text. If not,
   nothing is saved.
 
-**Undo** puts back the exact previous file, not a second set of tracked changes. This works while the
-file is unchanged since Paper Pal wrote it. Snapshots are kept in `.paper-pal/snapshots/`, 50 per
-file.
+**Undo**, and restoring an earlier version from the Versions panel, put back the exact earlier
+file, not a second set of tracked changes. This works while the file is unchanged since Paper Pal
+wrote it. Snapshots are kept in `.paper-pal/snapshots/`, 50 per file.
 
 ## What Paper Pal leaves alone
 

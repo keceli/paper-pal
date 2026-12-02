@@ -214,6 +214,7 @@
   --icon-undo: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 14 4 9l5-5'/%3E%3Cpath d='M4 9h10a6 6 0 0 1 0 12h-3'/%3E%3C/svg%3E");
   --icon-refresh: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 11a8 8 0 0 0-14.5-4L3 10'/%3E%3Cpath d='M3 4v6h6'/%3E%3Cpath d='M4 13a8 8 0 0 0 14.5 4l2.5-3'/%3E%3Cpath d='M21 20v-6h-6'/%3E%3C/svg%3E");
   --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  --icon-history: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 12a9 9 0 1 0 2.6-6.4L3 8'/%3E%3Cpath d='M3 3v5h5'/%3E%3Cpath d='M12 7.5V12l3 2'/%3E%3C/svg%3E");
   --icon-check-circle: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='m8 12.5 3 3 5-6'/%3E%3C/svg%3E");
   --icon-x: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 6 6 18'/%3E%3Cpath d='m6 6 12 12'/%3E%3C/svg%3E");
   --icon-plus: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 5v14'/%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
@@ -1003,6 +1004,8 @@ body.compiled-preview-open .editor-pane { width: 50%; }
 #review-section { --icon: var(--icon-sparkle); color: var(--on-accent); border-color: var(--accent); background: var(--accent); box-shadow: var(--shadow-primary); }
 #review-section:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
 #toggle-section-review { --icon: var(--icon-check-circle); }
+#open-versions { --icon: var(--icon-history); }
+#open-versions[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
 
 .reference-manager { position: relative; flex: 0 0 auto; }
 .reference-manager > summary {
@@ -2193,6 +2196,17 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
 .paper-switcher button { flex: 0 0 auto; max-width: 200px; padding: 4px 11px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-full); color: var(--ink-muted); background: var(--bg-surface); font-size: var(--fs-xs); text-overflow: ellipsis; white-space: nowrap; }
 .paper-switcher button:hover { border-color: var(--line-strong); color: var(--ink); }
 .paper-switcher button.active { color: var(--on-accent); border-color: var(--accent); background: var(--accent); }
+/* Versions: same sliding panel as the paper preview, with its own controls. */
+.versions-controls { display: grid; gap: var(--sp-2); padding: var(--sp-3); border-bottom: 1px solid var(--line-soft); }
+.versions-controls label { margin-bottom: -4px; color: var(--ink-muted); font-size: var(--fs-xs); }
+.versions-controls select,
+.versions-save input { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); background: var(--bg-surface); font: inherit; font-size: var(--fs-sm); }
+.versions-row { display: flex; gap: var(--sp-2); }
+.versions-save { display: flex; gap: var(--sp-2); }
+.versions-diff { min-height: 0; display: grid; align-content: start; gap: var(--sp-3); overflow: auto; padding: var(--sp-3); }
+.version-passage { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-surface); font: 14px/1.6 var(--serif); }
+.version-passage > header { padding: 6px var(--sp-3); border-bottom: 1px solid var(--line-soft); color: var(--ink-muted); background: var(--bg-chrome); font: 600 var(--fs-xs)/1.4 var(--ui); }
+.versions-empty { margin: 0; color: var(--ink-quiet); font-size: var(--fs-sm); }
 .paper-preview-content { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-3); overflow: hidden; padding: var(--sp-3); }
 .paper-preview.is-compiled:not(.is-expanded) {
   right: var(--review-pane-width);
@@ -2389,7 +2403,8 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
 @container editor (max-width: 700px) {
   .editor-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
   .writing-title { min-width: 110px; }
-  #toggle-section-review { width: var(--control-h); padding: 0; font-size: 0; }
+  #toggle-section-review,
+  #open-versions { width: var(--control-h); padding: 0; font-size: 0; }
 }
 @container editor (max-width: 720px) {
   .editor { --sheet-pad: 44px; --abstract-inset: 20px; width: calc(100% - 20px); margin-top: var(--sp-3); }
@@ -2447,6 +2462,8 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
   body.chat-pane-open .workspace { grid-template-columns: var(--outline-pane-width) minmax(490px, 1fr); }
   body.compiled-preview-open .editor-pane { width: 100%; }
   .comments-pane { display: none; }
+  /* The versions panel lives in the hidden side pane. */
+  #open-versions,
   #preview-button,
   .top-actions #reload-button,
   .top-actions #compile-button { display: none; }

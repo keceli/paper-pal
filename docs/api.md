@@ -131,7 +131,11 @@ and `capabilities: { readRepo }`.
 | POST | `/api/confirm` | Mark a selection as confirmed. State only. | `path`, `etag`, and `segments: [{ blockIndex, blockId, start, end }]` or the same four fields at top level. Offsets index the block's raw text. |
 | POST | `/api/unconfirm` | Remove confirmation. State only. | Same body. |
 | GET | `/api/undo` | Undo status: `available`, `label`, `kind`, `path`, `createdAt`, `depth`. | |
-| POST | `/api/undo` | Undo the last action (edit, confirm, unconfirm, accepted proposal, linked change set, structure revert). **Writes source** when the action did. Undoing a structure revert makes the plan active again. | No body. |
+| POST | `/api/undo` | Undo the last action (edit, confirm, unconfirm, accepted proposal, linked change set, structure revert, restored version). **Writes source** when the action did. Undoing a structure revert makes the plan active again. | No body. |
+| GET | `/api/versions?path=` | Versions of a file, newest first: `current`, then saved versions (`saved:<key>`: every write Paper Pal made, with `reason`, and named ones with `name`) and, in a git repository, the last 20 commits that touched it (`git:<hash>`, read-only). Each has `id`, `createdAt`, `reason`, `name`. | |
+| GET | `/api/versions/compare?path=&from=&to=` | Changed passages between two versions, whole lines on each side: `passages: [{ line, before, after }]`, `same`. `from` and `to` are version ids. | |
+| POST | `/api/versions` | Save the current text as a named version. | `{ path, name }` |
+| POST | `/api/versions/restore` | Make an earlier version the file's text. **Writes source**; open comments follow the text; can be undone. A Word file gets the difference as tracked changes. | `{ path, id }` |
 
 ### Comments and proposals
 

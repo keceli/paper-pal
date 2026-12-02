@@ -83,4 +83,15 @@ describe("a Word manuscript", () => {
     assert.equal(response.status, 400);
     assert.match(response.value.error, /field, link, equation or object/);
   });
+
+  it("keeps versions with reasons, and restoring the first one puts back the original file exactly", async () => {
+    const { versions } = await apiOk(server, "/api/versions?path=paper.docx");
+    const reasons = versions.map((version) => version.reason);
+    for (const reason of ["Accepted a proposal", "Undo", "Edited directly", "Before Paper Pal's first change"]) assert.ok(reasons.includes(reason), reason);
+    const first = versions.find((version) => version.reason === "Before Paper Pal's first change");
+    const compared = await apiOk(server, `/api/versions/compare?path=paper.docx&from=${encodeURIComponent(first.id)}&to=current`);
+    assert.deepEqual(compared.passages, [{ line: 2, before: "We use a simple threshold on every input.", after: "We use a simple threshold on each input." }]);
+    await apiOk(server, "/api/versions/restore", { method: "POST", body: { path: "paper.docx", id: first.id } });
+    assert.deepEqual(await fs.readFile(file()), original);
+  });
 });

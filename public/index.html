@@ -137,6 +137,7 @@
             <div class="section-review-actions" role="group" aria-label="Review actions">
               <button id="review-section" class="button button-ghost button-small" type="button" title="Ask the agent to read the whole open file and list what to change. Nothing is rewritten.">Review file</button>
               <button id="toggle-section-review" class="button button-ghost button-small" type="button" hidden>Confirm section</button>
+              <button id="open-versions" class="button button-ghost button-small" type="button" title="Earlier versions of this file: compare any two, or restore one.">Versions</button>
             </div>
             <details id="reference-manager" class="reference-manager">
               <summary><span id="reference-summary">References</span></summary>
@@ -290,6 +291,30 @@
             </header>
             <nav id="paper-switcher" class="paper-switcher" aria-label="Cited papers"></nav>
             <div id="paper-preview-content" class="paper-preview-content"></div>
+          </section>
+
+          <section id="versions-panel" class="paper-preview versions-panel" role="dialog" aria-modal="false" aria-labelledby="versions-title" hidden>
+            <header class="paper-preview-header">
+              <div>
+                <p class="eyebrow">History</p>
+                <strong id="versions-title">Versions</strong>
+              </div>
+              <button id="close-versions" class="icon-button" type="button" aria-label="Close versions">×</button>
+            </header>
+            <div class="versions-controls">
+              <label for="versions-from">Compare</label>
+              <div class="versions-row">
+                <select id="versions-from"></select>
+                <button id="restore-version" class="button button-ghost button-small" type="button" title="Make this version the file's text again. Undo puts it back.">Restore</button>
+              </div>
+              <label for="versions-to">with</label>
+              <select id="versions-to"></select>
+              <form id="save-version-form" class="versions-save">
+                <input id="version-name" type="text" maxlength="120" autocomplete="off" placeholder="Name this version, e.g. Sent to co-authors" aria-label="Version name" />
+                <button class="button button-small" type="submit">Save</button>
+              </form>
+            </div>
+            <div id="versions-diff" class="versions-diff" aria-live="polite"></div>
           </section>
 
           <section id="comments-view" class="comments-view" role="tabpanel" aria-labelledby="show-comments-pane">

@@ -9,6 +9,13 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Added
 
+- Zotero, through the Zotero app and Better BibTeX on this computer (only
+  `127.0.0.1`). The works a commented paragraph cites go to the agent with
+  their title, authors, year and abstract, and the agent is told not to claim
+  more than the abstract supports or add citation keys. A Cite panel searches
+  the library and copies `\cite{key}` (LaTeX) or "(Author, Year)" (Word).
+  Config `zotero.enabled`, `zotero.port`; routes `GET /api/zotero/status`,
+  `GET /api/zotero/search`. Without Zotero nothing changes.
 - Versions. Every write Paper Pal makes is kept as a version of the file with
   its reason, plus versions you save by name and, in a git repository, the
   last 20 commits that touched the file. The Versions panel compares any two

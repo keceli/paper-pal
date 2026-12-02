@@ -138,6 +138,7 @@
               <button id="review-section" class="button button-ghost button-small" type="button" title="Ask the agent to read the whole open file and list what to change. Nothing is rewritten.">Review file</button>
               <button id="toggle-section-review" class="button button-ghost button-small" type="button" hidden>Confirm section</button>
               <button id="open-versions" class="button button-ghost button-small" type="button" title="Earlier versions of this file: compare any two, or restore one.">Versions</button>
+              <button id="open-cite" class="button button-ghost button-small" type="button" title="Search your Zotero library and copy a citation.">Cite</button>
             </div>
             <details id="reference-manager" class="reference-manager">
               <summary><span id="reference-summary">References</span></summary>
@@ -315,6 +316,21 @@
               </form>
             </div>
             <div id="versions-diff" class="versions-diff" aria-live="polite"></div>
+          </section>
+
+          <section id="cite-panel" class="paper-preview cite-panel" role="dialog" aria-modal="false" aria-labelledby="cite-title" hidden>
+            <header class="paper-preview-header">
+              <div>
+                <p class="eyebrow">Zotero</p>
+                <strong id="cite-title">Cite from your library</strong>
+              </div>
+              <button id="close-cite" class="icon-button" type="button" aria-label="Close citations">×</button>
+            </header>
+            <form id="cite-form" class="versions-controls" role="search">
+              <label for="cite-query">Search title, author, year or key</label>
+              <input id="cite-query" type="search" autocomplete="off" placeholder="e.g. dawn song 2009" />
+            </form>
+            <div id="cite-results" class="versions-diff" aria-live="polite"></div>
           </section>
 
           <section id="comments-view" class="comments-view" role="tabpanel" aria-labelledby="show-comments-pane">

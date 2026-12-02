@@ -1006,6 +1006,8 @@ body.compiled-preview-open .editor-pane { width: 50%; }
 #toggle-section-review { --icon: var(--icon-check-circle); }
 #open-versions { --icon: var(--icon-history); }
 #open-versions[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
+#open-cite { --icon: var(--icon-search); }
+#open-cite[aria-pressed="true"] { color: var(--accent-ink); border-color: var(--accent-soft); background: var(--accent-soft); }
 
 .reference-manager { position: relative; flex: 0 0 auto; }
 .reference-manager > summary {
@@ -2207,6 +2209,11 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
 .version-passage { overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-surface); font: 14px/1.6 var(--serif); }
 .version-passage > header { padding: 6px var(--sp-3); border-bottom: 1px solid var(--line-soft); color: var(--ink-muted); background: var(--bg-chrome); font: 600 var(--fs-xs)/1.4 var(--ui); }
 .versions-empty { margin: 0; color: var(--ink-quiet); font-size: var(--fs-sm); }
+.cite-panel .versions-controls input { width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: var(--r-md); color: var(--ink); background: var(--bg-surface); font: inherit; font-size: var(--fs-sm); }
+.cite-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-2); align-items: start; padding: var(--sp-2) var(--sp-3); border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-surface); }
+.cite-item strong { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.cite-item span { display: block; margin-top: 2px; color: var(--ink-muted); font: 14px/1.45 var(--serif); }
+.cite-item code { display: block; margin-top: 4px; color: var(--ink-quiet); font-size: var(--fs-xs); }
 .paper-preview-content { min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); gap: var(--sp-3); overflow: hidden; padding: var(--sp-3); }
 .paper-preview.is-compiled:not(.is-expanded) {
   right: var(--review-pane-width);
@@ -2404,7 +2411,8 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
   .editor-header { gap: var(--sp-2); padding-inline: var(--sp-3); }
   .writing-title { min-width: 110px; }
   #toggle-section-review,
-  #open-versions { width: var(--control-h); padding: 0; font-size: 0; }
+  #open-versions,
+  #open-cite { width: var(--control-h); padding: 0; font-size: 0; }
 }
 @container editor (max-width: 720px) {
   .editor { --sheet-pad: 44px; --abstract-inset: 20px; width: calc(100% - 20px); margin-top: var(--sp-3); }
@@ -2464,6 +2472,7 @@ button.request-location:focus-visible { color: var(--accent-ink); background: va
   .comments-pane { display: none; }
   /* The versions panel lives in the hidden side pane. */
   #open-versions,
+  #open-cite,
   #preview-button,
   .top-actions #reload-button,
   .top-actions #compile-button { display: none; }

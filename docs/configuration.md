@@ -78,6 +78,8 @@ ships no model ids.
 | `pdf` | `defaultDocument` with `.pdf` (for `.tex` and `.docx`) | The compiled PDF shown in the page. |
 | `ui.initialDocument` | `defaultDocument` | File opened first. Must exist inside `sourceRoot`. |
 | `ui.hiddenDocuments` | `[]` | Relative paths left out of the file list. |
+| `zotero.enabled` | `true` | Use the Zotero app on this computer, through Better BibTeX: cited sources for the agent and the Cite panel. See [Zotero](zotero.md). |
+| `zotero.port` | `23119` | Port of the Zotero app. The host is always `127.0.0.1`. |
 | `approvedDocuments` | `[]` | Relative paths of files whose blocks start as "confirmed" instead of "draft". |
 
 ### `latex`

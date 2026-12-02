@@ -68,7 +68,7 @@ Server (server.mjs: start-up, route table)
 | `lib/server/context.mjs` | Configuration, paths, provider helpers, path safety; loaded first | Done |
 | `lib/server/*.mjs` | Storage, HTTP, processes, document, anchors, review, requests, agent, chat, structure, compile | Done |
 | `lib/server/versions.mjs`, `version-store.mjs` | Versions: record, list, compare, save by name, restore | Done |
-| `lib/zotero.mjs` | Zotero client | Planned |
+| `lib/server/zotero.mjs` | Zotero client (Better BibTeX JSON-RPC) | Done |
 | `lib/kb/*.mjs` | Knowledge-base index and search | Planned |
 
 `lib/` modules never import `server.mjs`. `tests/lib.test.mjs` checks that the pure modules use no
@@ -173,18 +173,20 @@ takes a base URL from the app's `.env`. That covers any OpenAI-compatible endpoi
 
 ## Zotero
 
-- Talk to the Zotero desktop app's local API (`http://127.0.0.1:23119/api/`, Zotero 7), read-only.
-  It mirrors the Zotero web API. No key, no network.
-- Use Better BibTeX's local endpoint for citation keys and for exporting a `.bib` file. If Better
-  BibTeX is missing, fall back to the project's own `.bib`.
-- Features, in order:
-  1. A citation picker: search the library, insert `\cite{key}` in LaTeX, or a plain "(Author Year)"
-     with a note in Word. Zotero field codes in Word are out of scope for v1.
-  2. Citation check: every cited key exists in the library or the `.bib`, and its title and year
-     match. Shown as review findings.
-  3. Cited sources as context: abstracts and notes of the papers a passage cites go to the agent
-     with the request.
-- If Zotero is not running, the panel says so and everything else works.
+User-facing description: [zotero.md](zotero.md).
+
+- One endpoint: Better BibTeX's JSON-RPC in the Zotero app, `http://127.0.0.1:<port>/better-bibtex/json-rpc`
+  (`api.ready`, `item.search`, `item.export` with "Better CSL JSON"). Not the Zotero local API: it needs
+  a setting switched on and has no citation keys. Only `zotero.port` is configurable; the host is fixed.
+- 3 s timeout per call; status cached 30 s, entries 5 min. Better BibTeX refuses a whole export when
+  one key is unknown, so a failed batch is retried key by key.
+- **Done (step 7a):** `task.citedSources` for every agent run whose paragraph cites something
+  (title, authors, year, venue, abstract up to 1,500 characters), with an instruction in both prompt
+  forms; nothing changes in the prompt without citations. The Cite panel: search and copy
+  `\cite{key}` or "(Author, Year)".
+- **Next:** a citation check (keys in the text that neither the `.bib` nor Zotero knows, and title or
+  year mismatches) shown as review findings; reading the CSL data inside Word's Zotero fields so Word
+  passages get cited sources too.
 
 ## Knowledge base
 
@@ -236,8 +238,8 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 | 3 | Split `public/app.js` into ES modules | |
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |
 | 5 | Word support: read, display, tracked-change writes | Done |
-| 6 | Versions and the compare view | Done (branch `feature/versions`) |
-| 7 | Zotero: picker, citation check, cited sources as context | |
+| 6 | Versions and the compare view | Done |
+| 7 | Zotero: picker, citation check, cited sources as context | Cited sources and Cite panel done (branch `feature/zotero`); citation check next |
 | 8 | Knowledge base v1 (keyword search) | |
 | 9 | Proposal templates (DOE, NSF) on the same review loop | Later |
 

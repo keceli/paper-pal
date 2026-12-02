@@ -89,6 +89,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
 | `lib/server/version-store.mjs` | Saved versions on disk (`.paper-pal/versions/`): `recordVersion`, `recordWrite` (called by `writeSource` with a reason). |
+| `lib/server/zotero.mjs` | The Zotero app through Better BibTeX JSON-RPC on `127.0.0.1` only: status, search, CSL entries for citation keys, `citedSourcesForPassage` for the agent task. |
 | `lib/server/versions.mjs` | Listing (saved versions and git commits), comparing (`changedPassages`), saving by name, restoring. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
 | `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`), with the UTF-8 check. |

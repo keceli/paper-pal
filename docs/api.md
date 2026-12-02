@@ -132,6 +132,8 @@ and `capabilities: { readRepo }`.
 | POST | `/api/unconfirm` | Remove confirmation. State only. | Same body. |
 | GET | `/api/undo` | Undo status: `available`, `label`, `kind`, `path`, `createdAt`, `depth`. | |
 | POST | `/api/undo` | Undo the last action (edit, confirm, unconfirm, accepted proposal, linked change set, structure revert, restored version). **Writes source** when the action did. Undoing a structure revert makes the plan active again. | No body. |
+| GET | `/api/zotero/status` | Whether the Zotero desktop app with Better BibTeX answers on `127.0.0.1`: `{ enabled, available, zotero, betterBibtex }`, or `{ enabled, available: false, message }`. Cached for 30 s; `?fresh=1` asks again. | |
+| GET | `/api/zotero/search?q=&limit=` | Search the Zotero library (Better BibTeX `item.search`): `{ status, items: [{ key, title, authors, year }] }`, at most `limit` (default 20, at most 50). Empty `items` when Zotero is not available. | |
 | GET | `/api/versions?path=` | Versions of a file, newest first: `current`, then saved versions (`saved:<key>`: every write Paper Pal made, with `reason`, and named ones with `name`) and, in a git repository, the last 20 commits that touched it (`git:<hash>`, read-only). Each has `id`, `createdAt`, `reason`, `name`. | |
 | GET | `/api/versions/compare?path=&from=&to=` | Changed passages between two versions, whole lines on each side: `passages: [{ line, before, after }]`, `same`. `from` and `to` are version ids. | |
 | POST | `/api/versions` | Save the current text as a named version. | `{ path, name }` |

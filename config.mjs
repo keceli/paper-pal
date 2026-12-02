@@ -402,6 +402,11 @@ export async function loadReviewConfig({ appRoot, argv = process.argv.slice(2), 
       ? relativeSetting(raw.ui.initialDocument, "ui.initialDocument")
       : defaultDocument,
   };
+  // The Zotero desktop app on this computer (lib/server/zotero.mjs). Only the
+  // port can change: the host is always 127.0.0.1.
+  const zoteroPort = raw.zotero?.port === undefined || raw.zotero?.port === null ? 23119 : Number(raw.zotero.port);
+  if (!Number.isInteger(zoteroPort) || zoteroPort < 1 || zoteroPort > 65535) throw new Error("zotero.port must be a port number from 1 to 65535.");
+  const zotero = { enabled: raw.zotero?.enabled !== false, port: zoteroPort };
   const config = {
     title: String(raw.title || path.basename(repoRoot) || APP_NAME),
     projectLabel: String(raw.projectLabel || "Local manuscript"),
@@ -414,6 +419,7 @@ export async function loadReviewConfig({ appRoot, argv = process.argv.slice(2), 
     ...apiProviders,
     agent,
     ui,
+    zotero,
     approvedDocuments: Array.isArray(raw.approvedDocuments) ? raw.approvedDocuments.map(String) : [],
   };
 

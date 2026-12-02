@@ -30,7 +30,7 @@ a proposal. The page shows a diff. The source file is written only when the auth
 
 1. **Only explicit author actions write manuscript source**: a manual block edit (`/api/save`),
    Accept on a proposal, applying a confirmed linked change set, resolving a tracked change,
-   Undo, and reverting a structure plan. An agent run never writes the manuscript. CLI agents
+   Undo, reverting a structure plan, and restoring an earlier version. An agent run never writes the manuscript. CLI agents
    run read-only (`codex --sandbox read-only`; `claude` with write tools disallowed).
 2. **Writes stay inside `sourceRoot`**, checked after resolving symlinks (`realPathInside`,
    `insideSourceRoot`). Writes are atomic (`atomicWrite`) and serialised (`withProjectLock`).
@@ -76,7 +76,7 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `server.mjs` | About 570 lines: the route table, the source and request watchers, start-up and shutdown. |
 | `lib/server/context.mjs` | Loads the configuration (top-level await) and creates the state folders on import; paths, provider helpers, `HttpError`, path safety (`realPathInside`, `resolveDocument`). Every server module imports it. |
 | `lib/server/storage.mjs` | `atomicWrite`, file signatures and encodings, source versions (`rememberSource`), `withProjectLock`, `state.json`, the undo stack. |
-| `lib/server/sources.mjs` | `readSourceText` and `writeSource`: reading and writing a manuscript file through its format, then rebasing its open comments. |
+| `lib/server/sources.mjs` | `readSourceText` and `writeSource`: reading and writing a manuscript file through its format, rebasing its open comments, recording the new version. |
 | `lib/server/http.mjs` | JSON and text responses, `readJson`, Host and Origin checks, `errorResponse`, SSE (`emit`), static files and the page CSP. |
 | `lib/server/processes.mjs` | `spawnCaptured`, process groups, `terminateChild`, agent failure messages. |
 | `lib/server/word-document.mjs` | The page payload of a Word file, same shape as a LaTeX one. |
@@ -88,6 +88,8 @@ npm run animation      # regenerates docs/images/flow-*.svg and confirm-*.svg (s
 | `lib/server/chat.mjs` | Chat sessions, the chat queue and turns, proposals from chat. |
 | `lib/server/structure.mjs` | The structure plan: confirm, apply, revert. |
 | `lib/server/compile.mjs` | `gitStatus`, `scheduleCompile`, `compilePdf`. |
+| `lib/server/version-store.mjs` | Saved versions on disk (`.paper-pal/versions/`): `recordVersion`, `recordWrite` (called by `writeSource` with a reason). |
+| `lib/server/versions.mjs` | Listing (saved versions and git commits), comparing (`changedPassages`), saving by name, restoring. |
 | `lib/documents/index.mjs` | Source formats by extension: `formatFor`, `blocksOf`, `renderOf`, `decodeSource`, `encodeSource`. Server code reads, parses and renders manuscript files only through these and `lib/server/sources.mjs`. |
 | `lib/documents/latex.mjs` | The LaTeX format (`.tex`, `.md`, `.bib`), with the UTF-8 check. |
 | `lib/documents/docx.mjs` | The Word format (`.docx`): paragraphs as text, edits as tracked changes, byte snapshots for Undo. |

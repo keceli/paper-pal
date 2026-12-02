@@ -67,7 +67,7 @@ Server (server.mjs: start-up, route table)
 | `lib/documents/docx.mjs`, `lib/server/word-document.mjs` | The Word format and its page payload | Done |
 | `lib/server/context.mjs` | Configuration, paths, provider helpers, path safety; loaded first | Done |
 | `lib/server/*.mjs` | Storage, HTTP, processes, document, anchors, review, requests, agent, chat, structure, compile | Done |
-| `lib/server/versions.mjs` | Version snapshots and comparison | Planned |
+| `lib/server/versions.mjs`, `version-store.mjs` | Versions: record, list, compare, save by name, restore | Done |
 | `lib/zotero.mjs` | Zotero client | Planned |
 | `lib/kb/*.mjs` | Knowledge-base index and search | Planned |
 
@@ -135,15 +135,24 @@ User-facing behaviour and limits are in [word.md](word.md).
   itself a Paper Pal snapshot (so edits made in Word are never thrown away). `lib/server/sources.mjs`.
 - **Comments** stay in `.paper-pal/`; writing them into `word/comments.xml` is a later option.
 
-## Versions and comparison
+## Versions and comparison (done, step 6)
 
-- A version is a snapshot of one source file, saved in `.paper-pal/versions/` on every accepted
-  change, on Undo, and on demand ("Save version" with a name).
-- When the project is a git repository, its commits are listed as versions too (read through `git
-  show`, read-only).
-- **Compare** picks any two versions and shows a word-level diff in the prose view, using
-  `lib/text-diff.mjs`. For Word this compares paragraph text, not formatting.
-- Snapshots are pruned by count per file (configurable, default 50). Named versions are never pruned.
+- `writeSource` records the text after every write with a reason ("Accepted a proposal", "Edited
+  directly", "Undo", "Restored an earlier version" and so on), and once the text before Paper Pal's
+  first change. Versions are JSON files of the editable text in `.paper-pal/versions/`
+  (`lib/server/version-store.mjs`).
+- The author can save the current text by name. Unnamed versions are pruned to 50 per file; named
+  ones are kept.
+- In a git repository, the last 20 commits that touched the file are listed too (`git log`, `git
+  show`; read-only). A Word file in git is decoded like any other version.
+- **Compare** takes any two and returns changed passages widened to whole lines
+  (`changedPassages`); the page draws each with the same word diff as a proposal. For Word a line
+  is a paragraph, and only text is compared, not formatting.
+- **Restore** writes an earlier text through `writeSource`, so open comments follow and Word gets
+  tracked changes, or its exact earlier bytes when the file is still a Paper Pal snapshot. It is an
+  author action and can be undone.
+- The panel shares the paper preview's sliding layout and is hidden below 900 px with the rest of
+  the side pane.
 
 ## Models and endpoints
 
@@ -226,8 +235,8 @@ Each step is its own change: tests pass, no behaviour change unless the step say
 | 2 | Introduce the document interface; move LaTeX behind it | Done |
 | 3 | Split `public/app.js` into ES modules | |
 | 4 | `argo` and `alcf` presets, `tokenCommand` | |
-| 5 | Word support: read, display, tracked-change writes | Done (branch `feature/docx`) |
-| 6 | Versions and the compare view | |
+| 5 | Word support: read, display, tracked-change writes | Done |
+| 6 | Versions and the compare view | Done (branch `feature/versions`) |
 | 7 | Zotero: picker, citation check, cited sources as context | |
 | 8 | Knowledge base v1 (keyword search) | |
 | 9 | Proposal templates (DOE, NSF) on the same review loop | Later |

@@ -9,6 +9,12 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Added
 
+- Versions. Every write Paper Pal makes is kept as a version of the file with
+  its reason, plus versions you save by name and, in a git repository, the
+  last 20 commits that touched the file. The Versions panel compares any two
+  as word diffs of the changed passages and restores an earlier one; Undo
+  reverses a restore. Routes: `GET /api/versions`, `GET /api/versions/compare`,
+  `POST /api/versions`, `POST /api/versions/restore`.
 - Word documents (`.docx`). Paragraphs open as prose, including table cells
   and text in tracked insertions. An accepted edit is written into the file as
   a tracked change by "Paper Pal", word by word, with the formatting of the
@@ -22,6 +28,7 @@ to follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Before
 
 ### Changed
 
+- The loading message says "Opening the document…" (was "the LaTeX source").
 - The empty comments panel says "Nothing in your files changes until you
   accept it." (was ".tex files").
 

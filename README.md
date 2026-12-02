@@ -221,6 +221,7 @@ No default model ids ship with Paper Pal, because they go stale; take one from y
   </picture>
   </details>
 - **PDF pane** that recompiles with `latexmk` after accepted changes. Light and dark themes.
+- **Versions.** Every change Paper Pal makes is kept as a version with its reason, next to versions you save by name and, in a git repository, recent commits. Compare any two as word diffs, or restore one; Undo reverses a restore.
 - **Word documents.** `.docx` files open as prose too; an accepted edit is saved as a Word tracked change, word by word, and Undo restores the exact file. Fields, links, equations and objects are left alone. See [Word documents](docs/word.md).
 
 Reference: [configuration](docs/configuration.md) · [LaTeX support and limits](docs/latex-conventions.md) · [Word documents](docs/word.md) · [backends](docs/backends.md) · [local HTTP API](docs/api.md) · [changelog](CHANGELOG.md)

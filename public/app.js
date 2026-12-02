@@ -51,6 +51,16 @@ const dom = {
   otherRequestList: document.querySelector("#other-request-list"),
   otherRequestCount: document.querySelector("#other-request-count"),
   paperPreview: document.querySelector("#paper-preview"),
+  openVersions: document.querySelector("#open-versions"),
+  versionsPanel: document.querySelector("#versions-panel"),
+  versionsTitle: document.querySelector("#versions-title"),
+  closeVersions: document.querySelector("#close-versions"),
+  versionsFrom: document.querySelector("#versions-from"),
+  versionsTo: document.querySelector("#versions-to"),
+  restoreVersion: document.querySelector("#restore-version"),
+  saveVersionForm: document.querySelector("#save-version-form"),
+  versionName: document.querySelector("#version-name"),
+  versionsDiff: document.querySelector("#versions-diff"),
   paperSwitcher: document.querySelector("#paper-switcher"),
   paperPreviewContent: document.querySelector("#paper-preview-content"),
   paperPreviewEyebrow: document.querySelector("#paper-preview-eyebrow"),
@@ -2538,6 +2548,142 @@ function closePaperPreview() {
   state.paperPreviewMode = null;
 }
 
+// Versions: every write Paper Pal made, versions saved by name and recent git
+// commits. Pick two to see what changed between them; restore an earlier one.
+function versionLabel(version, currentEtag = null) {
+  if (version.id === "current") return "Current file";
+  const when = new Date(version.createdAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+  const what = version.name || version.reason;
+  const same = currentEtag && version.etag === currentEtag ? " · same as now" : "";
+  return `${when} · ${what}${version.commit ? ` (${version.commit})` : ""}${same}`;
+}
+
+// The version to compare with the current file by default: the newest one
+// with different text (the newest saved one is usually the file as it is).
+function defaultEarlierVersion(versions) {
+  const currentEtag = versions.find((version) => version.id === "current")?.etag;
+  const earlier = versions.filter((version) => version.id !== "current");
+  return (earlier.find((version) => !version.etag || version.etag !== currentEtag) || earlier[0])?.id ?? "";
+}
+
+function fillVersionSelect(select, versions, preferred, currentEtag) {
+  select.replaceChildren(...versions.map((version) => {
+    const option = document.createElement("option");
+    option.value = version.id;
+    option.textContent = versionLabel(version, currentEtag);
+    return option;
+  }));
+  const fallback = versions[0]?.id ?? "";
+  select.value = versions.some((version) => version.id === preferred) ? preferred : fallback;
+}
+
+async function openVersions() {
+  if (!state.document) return;
+  state.versionsFocus = document.activeElement;
+  dom.versionsPanel.hidden = false;
+  dom.openVersions.setAttribute("aria-pressed", "true");
+  await refreshVersions({ keep: false });
+  requestAnimationFrame(() => dom.closeVersions.focus({ preventScroll: true }));
+}
+
+function closeVersions() {
+  dom.versionsPanel.hidden = true;
+  dom.versionsDiff.replaceChildren();
+  dom.openVersions.setAttribute("aria-pressed", "false");
+  if (state.versionsFocus instanceof HTMLElement) state.versionsFocus.focus({ preventScroll: true });
+  state.versionsFocus = null;
+}
+
+async function refreshVersions({ keep = true } = {}) {
+  const relativePath = state.document?.path;
+  if (!relativePath || dom.versionsPanel.hidden) return;
+  dom.versionsTitle.textContent = `Versions of ${relativePath.split("/").pop()}`;
+  try {
+    const { versions } = await api(`/api/versions?path=${encodeURIComponent(relativePath)}`);
+    if (relativePath !== state.document?.path) return;
+    const earlier = versions.filter((version) => version.id !== "current");
+    const currentEtag = versions.find((version) => version.id === "current")?.etag;
+    // Default: the newest different earlier version against the file as it is now.
+    fillVersionSelect(dom.versionsFrom, earlier, keep ? dom.versionsFrom.value : defaultEarlierVersion(versions), currentEtag);
+    fillVersionSelect(dom.versionsTo, versions, keep ? dom.versionsTo.value : "current", currentEtag);
+    dom.versionsFrom.disabled = !earlier.length;
+    dom.versionsTo.disabled = !earlier.length;
+    await renderVersionDiff();
+  } catch (error) {
+    showToast(error.message, 5000);
+  }
+}
+
+async function renderVersionDiff() {
+  const relativePath = state.document?.path;
+  const from = dom.versionsFrom.value;
+  const to = dom.versionsTo.value;
+  dom.restoreVersion.disabled = !from;
+  if (!from) {
+    const empty = document.createElement("p");
+    empty.className = "versions-empty";
+    empty.textContent = "No earlier versions yet. Paper Pal keeps one each time it changes this file, and you can save one by name.";
+    dom.versionsDiff.replaceChildren(empty);
+    return;
+  }
+  const result = await api(`/api/versions/compare?path=${encodeURIComponent(relativePath)}&from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`);
+  // A newer choice or another file may have been picked while this loaded.
+  if (dom.versionsFrom.value !== from || dom.versionsTo.value !== to || state.document?.path !== relativePath) return;
+  if (result.same) {
+    const same = document.createElement("p");
+    same.className = "versions-empty";
+    same.textContent = "These two versions have the same text.";
+    dom.versionsDiff.replaceChildren(same);
+    return;
+  }
+  const unit = state.document?.format === "docx" ? "Paragraph" : "Line";
+  dom.versionsDiff.replaceChildren(...result.passages.map((passage) => {
+    const card = document.createElement("article");
+    card.className = "version-passage";
+    const heading = document.createElement("header");
+    heading.textContent = `${unit} ${passage.line}`;
+    const diff = document.createElement("div");
+    diff.className = "version-passage-diff";
+    appendTextDiff(diff, passage.before, passage.after, { emptyLabel: "Removed" });
+    card.append(heading, diff);
+    return card;
+  }));
+}
+
+async function restoreSelectedVersion() {
+  const relativePath = state.document?.path;
+  const id = dom.versionsFrom.value;
+  if (!relativePath || !id) return;
+  dom.restoreVersion.disabled = true;
+  try {
+    const result = await api("/api/versions/restore", { method: "POST", body: JSON.stringify({ path: relativePath, id }) });
+    showToast(result.restored ? "Restored that version. Undo puts the text back." : "The file already has that text.");
+    await loadDocument(relativePath, { quiet: true });
+    await refreshVersions({ keep: false });
+  } catch (error) {
+    showToast(error.message, 5000);
+  } finally {
+    dom.restoreVersion.disabled = !dom.versionsFrom.value;
+  }
+}
+
+async function saveNamedVersion(event) {
+  event.preventDefault();
+  const name = dom.versionName.value.trim();
+  if (!name || !state.document) {
+    showToast("Give the version a name.");
+    return;
+  }
+  try {
+    await api("/api/versions", { method: "POST", body: JSON.stringify({ path: state.document.path, name }) });
+    dom.versionName.value = "";
+    showToast(`Saved as "${name}".`);
+    await refreshVersions({ keep: false });
+  } catch (error) {
+    showToast(error.message, 5000);
+  }
+}
+
 function renderReferenceList(query = "") {
   const references = state.document?.references;
   if (!references) return;
@@ -3294,7 +3440,7 @@ async function loadDocument(relativePath, { quiet = false, discardEditing = fals
   dom.commentComposer.hidden = true;
   state.selection = null;
   state.commentDraft = null;
-  if (!quiet) dom.editor.innerHTML = '<div class="loading-card">Opening the LaTeX source…</div>';
+  if (!quiet) dom.editor.innerHTML = '<div class="loading-card">Opening the document…</div>';
   const previousPath = state.document?.path ?? null;
   // Only the most recent request may paint: a slow earlier response (for
   // example the initial document) must not overwrite a later Source choice.
@@ -3308,6 +3454,8 @@ async function loadDocument(relativePath, { quiet = false, discardEditing = fals
     if (loadToken !== state.documentLoadToken) return false;
     state.document = loaded;
     if (state.activeOutline?.path !== relativePath) state.activeOutline = null;
+    // Every write records a version, and a write reloads the document.
+    if (!dom.versionsPanel.hidden) void refreshVersions({ keep: previousPath === relativePath });
     if (previousPath !== relativePath) {
       // A different file: findings and scroll position belong to the old one.
       dom.editorPane.scrollTop = 0;
@@ -6810,6 +6958,9 @@ function connectEvents() {
       renderProposedStructure();
       renderOutline();
     });
+    events.addEventListener("versions", (event) => {
+      if (JSON.parse(event.data).path === state.document?.path) void refreshVersions();
+    });
     events.addEventListener("document", (event) => {
       const value = JSON.parse(event.data);
       if (value.path !== state.document?.path || value.reason === "saved") return;
@@ -7337,6 +7488,7 @@ document.addEventListener("keydown", (event) => {
     window.getSelection()?.removeAllRanges();
     dom.selectionToolbar.hidden = true;
   } else if (!dom.paperPreview.hidden) closePaperPreview();
+  else if (!dom.versionsPanel.hidden) closeVersions();
   else if (dom.referenceManager.open) dom.referenceManager.open = false;
   else if (!dom.codexChat.hidden && !dom.codexChatList.hidden) setChatListOpen(false);
   else if (!dom.codexChat.hidden) closeCodexChat();
@@ -7522,6 +7674,12 @@ if (dom.reviewPanelClose) {
 dom.submitComment.addEventListener("click", () => submitComment());
 dom.findLinked.addEventListener("click", () => submitComment({ responseMode: "link" }));
 dom.openCodexChat.addEventListener("click", openCodexChat);
+dom.openVersions.addEventListener("click", () => (dom.versionsPanel.hidden ? openVersions() : closeVersions()));
+dom.closeVersions.addEventListener("click", closeVersions);
+dom.versionsFrom.addEventListener("change", () => void renderVersionDiff().catch((error) => showToast(error.message, 5000)));
+dom.versionsTo.addEventListener("change", () => void renderVersionDiff().catch((error) => showToast(error.message, 5000)));
+dom.restoreVersion.addEventListener("click", restoreSelectedVersion);
+dom.saveVersionForm.addEventListener("submit", saveNamedVersion);
 dom.showCommentsPane.addEventListener("click", closeCodexChat);
 dom.closeCodexChat.addEventListener("click", closeCodexChat);
 dom.reviewPaneResizer.addEventListener("pointerdown", beginSidePaneResize);

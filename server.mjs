@@ -3,7 +3,6 @@
 // lib/latex/, lib/text-diff.mjs, lib/util.mjs (pure). Importing
 // lib/server/context.mjs loads the configuration first.
 
-import { checkSource, decodeSource } from "./lib/documents/index.mjs";
 import { spawn } from "node:child_process";
 import { existsSync, promises as fs, watch } from "node:fs";
 import { createServer } from "node:http";
@@ -14,7 +13,7 @@ import {
   providerLabel,
   providerModel,
 } from "./agent-providers.mjs";
-import { APP_ID, APP_NAME, ENV, appVersion } from "./names.mjs";
+import { checkSource, decodeSource } from "./lib/documents/index.mjs";
 import { acceptReviewFinding, activeCodexChild, activeReviewChild, runSectionReview } from "./lib/server/agent.mjs";
 import { rebaseOpenAnchors } from "./lib/server/anchors.mjs";
 import {
@@ -96,6 +95,8 @@ import {
   readStructurePlan,
   revertStructurePlan,
 } from "./lib/server/structure.mjs";
+import { compareVersions, listVersions, restoreVersion, saveNamedVersion } from "./lib/server/versions.mjs";
+import { APP_ID, APP_NAME, ENV, appVersion } from "./names.mjs";
 
 const server = createServer(async (request, response) => {
   try {
@@ -228,6 +229,24 @@ const server = createServer(async (request, response) => {
     }
     if (request.method === "POST" && url.pathname === "/api/undo") {
       json(response, 200, await withProjectLock(() => undoLastAction()));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/versions") {
+      json(response, 200, await listVersions(url.searchParams.get("path")));
+      return;
+    }
+    if (request.method === "GET" && url.pathname === "/api/versions/compare") {
+      json(response, 200, await compareVersions(url.searchParams.get("path"), url.searchParams.get("from"), url.searchParams.get("to")));
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/versions") {
+      const body = await readJson(request);
+      json(response, 201, await withProjectLock(() => saveNamedVersion(body)));
+      return;
+    }
+    if (request.method === "POST" && url.pathname === "/api/versions/restore") {
+      const body = await readJson(request);
+      json(response, 200, await withProjectLock(() => restoreVersion(body)));
       return;
     }
     if (request.method === "POST" && url.pathname === "/api/save") {
